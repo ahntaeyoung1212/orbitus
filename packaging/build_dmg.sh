@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # Build a distributable disk image from an already built and signed
-# QuantumChem-TUS.app (packaging/build_macos.sh makes the app; this script
+# OrbiTUS.app (packaging/build_macos.sh makes the app; this script
 # never modifies it).
 #
 #   packaging/build_dmg.sh
 #
 # Environment:
-#   QCTUS_DISTPATH     folder holding QuantumChem-TUS.app and receiving the
+#   ORBITUS_DISTPATH   folder holding OrbiTUS.app and receiving the
 #                      .dmg (default: <repo>/dist)
-#   QCTUS_DMG_FORMAT   hdiutil image format (default: ULMO = lzma, readable on
+#   ORBITUS_DMG_FORMAT hdiutil image format (default: ULMO = lzma, readable on
 #                      macOS 10.15+; the app itself needs macOS 12.3).
 #                      Measured on 0.2.0 (206 MB app, M3 Ultra):
 #                        UDZO zlib-9  96.8 MB  20 s
 #                        ULFO lzfse   96.0 MB  12 s
 #                        ULMO lzma    80.7 MB  38 s
 #
-# Output: <dist>/QuantumChem-TUS-<version>-macOS-arm64.dmg and .dmg.sha256
+# Output: <dist>/OrbiTUS-<version>-macOS-arm64.dmg and .dmg.sha256
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DIST="${QCTUS_DISTPATH:-$ROOT/dist}"
-APP="$DIST/QuantumChem-TUS.app"
-FORMAT="${QCTUS_DMG_FORMAT:-ULMO}"
+DIST="${ORBITUS_DISTPATH:-$ROOT/dist}"
+APP="$DIST/OrbiTUS.app"
+FORMAT="${ORBITUS_DMG_FORMAT:-ULMO}"
 README_SRC="$ROOT/packaging/dmg/はじめにお読みください.txt"
 
 # Version from pyproject.toml ([project] version = "x.y.z").
@@ -49,20 +49,20 @@ if [[ -n "$APP_VERSION" && "$APP_VERSION" != "$VERSION" ]]; then
     echo "warning: app reports version $APP_VERSION but pyproject.toml says $VERSION" >&2
 fi
 
-DMG="$DIST/QuantumChem-TUS-$VERSION-macOS-arm64.dmg"
-VOLNAME="QuantumChem-TUS $VERSION"
+DMG="$DIST/OrbiTUS-$VERSION-macOS-arm64.dmg"
+VOLNAME="OrbiTUS $VERSION"
 
-STAGE_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/qctus-dmg.XXXXXX")"
+STAGE_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/orbitus-dmg.XXXXXX")"
 cleanup() { rm -rf "$STAGE_PARENT"; }
 trap cleanup EXIT
 STAGE="$STAGE_PARENT/$VOLNAME"
 mkdir -p "$STAGE"
 
 echo "==> staging in $STAGE"
-ditto "$APP" "$STAGE/QuantumChem-TUS.app"
+ditto "$APP" "$STAGE/OrbiTUS.app"
 ln -s /Applications "$STAGE/Applications"
 cp "$README_SRC" "$STAGE/"
-codesign --verify --deep --strict "$STAGE/QuantumChem-TUS.app"
+codesign --verify --deep --strict "$STAGE/OrbiTUS.app"
 
 echo "==> hdiutil create ($FORMAT) -> $DMG"
 FORMAT_ARGS=(-format "$FORMAT")

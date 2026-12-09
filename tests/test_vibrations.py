@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from conftest import example, prepare, settings
-from quantumchem_tus.engine import calc, options, symmetry
+from orbitus.engine import calc, options, symmetry
 
 CM1_TO_EV = 1.239841984e-4
 

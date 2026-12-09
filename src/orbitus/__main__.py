@@ -1,10 +1,12 @@
-"""Entry point: ``python -m quantumchem_tus`` (or the ``quantumchem-tus`` GUI script).
+"""Entry point: ``python -m orbitus`` (or the ``orbitus`` GUI script).
 
 Options:
   --port N          port on 127.0.0.1 (default: a free port)
   --no-window       serve only and print the URL (Ctrl+C stops)
   --browser         open the default web browser instead of a window
-  --workspace PATH  folder for the results (default ~/QuantumChem-TUS, or $QCTUS_WORKSPACE)
+  --workspace PATH  folder for the results in this run (overrides the folder chosen in
+                    the page; default: the saved setting, else ~/OrbiTUS; or $ORBITUS_WORKSPACE)
+  --settings FILE   settings file (default: see orbitus/settings.py; or $ORBITUS_SETTINGS)
 """
 
 from __future__ import annotations
@@ -35,11 +37,14 @@ def main(argv=None):
         multiprocessing.set_start_method("spawn", force=False)
     except RuntimeError:
         pass
-    p = argparse.ArgumentParser(prog="quantumchem-tus", description="QuantumChem-TUS: PySCF + CrystOD GUI")
+    p = argparse.ArgumentParser(prog="orbitus", description="OrbiTUS: PySCF + CrystOD GUI")
     p.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: a free port)")
     p.add_argument("--no-window", action="store_true", help="serve only and print the URL")
     p.add_argument("--browser", action="store_true", help="open the default browser instead of a window")
-    p.add_argument("--workspace", default=None, help="folder for the results (default ~/QuantumChem-TUS)")
+    p.add_argument("--workspace", default=None,
+                   help="folder for the results in this run (fixed; default: the folder chosen in the app, else ~/OrbiTUS)")
+    p.add_argument("--settings", default=None, metavar="FILE",
+                   help="settings file (default: the per-user settings.json of OrbiTUS)")
     p.add_argument("--self-test", default=None, metavar="DIR",
                    help="run the page's self-test scenario, write DIR/report.json and exit (0 ok, 1 failed, 2 timeout)")
     p.add_argument("--self-test-timeout", type=float, default=240.0, metavar="S",
@@ -50,15 +55,22 @@ def main(argv=None):
     if args.self_test:
         from .selftest import SelfTest
         selftest = SelfTest(args.self_test, args.self_test_timeout)
-        args.workspace = selftest.workspace          # never the user's folder
+        # never the user's settings or folder: DIR/settings.json points at DIR/workspace,
+        # and no override, so that the scenario can change the folder like a student
+        args.workspace = None
+        args.settings = selftest.settings_path
+        os.environ.pop("ORBITUS_WORKSPACE", None)
     if args.workspace:
-        os.environ["QCTUS_WORKSPACE"] = os.path.abspath(os.path.expanduser(args.workspace))
+        os.environ["ORBITUS_WORKSPACE"] = os.path.abspath(os.path.expanduser(args.workspace))
+    if args.settings:
+        os.environ["ORBITUS_SETTINGS"] = os.path.abspath(os.path.expanduser(args.settings))
 
     from . import server
     try:
-        httpd, _ = server.serve_in_thread(args.port, args.workspace, selftest)
+        httpd, _ = server.serve_in_thread(args.port, args.workspace, selftest,
+                                          os.environ.get("ORBITUS_SETTINGS") if args.settings else None)
     except OSError as exc:
-        print(f"QuantumChem-TUS: cannot listen on 127.0.0.1:{args.port}: {exc}", file=sys.stderr)
+        print(f"OrbiTUS: cannot listen on 127.0.0.1:{args.port}: {exc}", file=sys.stderr)
         if selftest:
             selftest.fail([f"cannot listen: {exc}"])
         return 2
@@ -73,7 +85,7 @@ def main(argv=None):
         return selftest.exit_code if (selftest and selftest.exit_code is not None) else 0
 
     if args.no_window or args.browser:
-        print(f"QuantumChem-TUS {url}", flush=True)
+        print(f"OrbiTUS {url}", flush=True)
         if args.browser:
             import webbrowser
             webbrowser.open(url)
@@ -90,7 +102,7 @@ def main(argv=None):
     try:
         import webview
     except Exception as exc:  # pywebview missing or no GUI backend
-        print(f"QuantumChem-TUS: no window available ({exc}); open {url} in a browser.", file=sys.stderr)
+        print(f"OrbiTUS: no window available ({exc}); open {url} in a browser.", file=sys.stderr)
         if selftest:
             selftest.fail([f"no window available: {exc}"])
             return finish()
@@ -108,11 +120,11 @@ def main(argv=None):
         try:
             problem = winsupport.missing_runtime()
         except Exception as exc:  # never block the start because of the check itself
-            print(f"QuantumChem-TUS: runtime check failed: {exc}", file=sys.stderr)
+            print(f"OrbiTUS: runtime check failed: {exc}", file=sys.stderr)
             problem = None
         if problem:
             # without WebView2 pywebview would silently use MSHTML, which cannot run the page
-            print(f"QuantumChem-TUS: {problem[0]} {problem[1]}", file=sys.stderr)
+            print(f"OrbiTUS: {problem[0]} {problem[1]}", file=sys.stderr)
             if selftest:
                 selftest.fail([f"missing runtime: {problem[0]} {problem[1]}"])
                 return finish()
@@ -122,9 +134,11 @@ def main(argv=None):
         size, min_size = winsupport.fit_window(size, min_size, winsupport.work_area_logical())
         start_kwargs["storage_path"] = winsupport.storage_path()
 
-    window = webview.create_window("QuantumChem-TUS", url, width=size[0], height=size[1], min_size=min_size)
+    window = webview.create_window("OrbiTUS", url, width=size[0], height=size[1], min_size=min_size)
+    httpd.app.window = window          # for the native folder dialog (POST /api/settings/workspace/pick)
 
     def on_closed():
+        httpd.app.window = None
         server.shutdown(httpd)
 
     window.events.closed += on_closed

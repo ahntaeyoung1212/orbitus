@@ -24,10 +24,10 @@ HARTREE_TO_EV = 27.211386245988
 
 
 def default_workspace_root():
-    env = os.environ.get("QCTUS_WORKSPACE")
+    env = os.environ.get("ORBITUS_WORKSPACE")
     if env:
         return os.path.abspath(os.path.expanduser(env))
-    return os.path.join(os.path.expanduser("~"), "QuantumChem-TUS")
+    return os.path.join(os.path.expanduser("~"), "OrbiTUS")
 
 
 _WINDOWS_RESERVED = re.compile(r"^(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])$", re.IGNORECASE)
@@ -203,7 +203,7 @@ class Session:
                 try:
                     xyzio.write_xyz(path, self.symbols, self.coords,
                                     f"{structure['formula']} optimised with {out['scf']['method_label']}/"
-                                    f"{out['scf']['settings']['basis']} by QuantumChem-TUS, "
+                                    f"{out['scf']['settings']['basis']} by OrbiTUS, "
                                     f"E = {out['scf']['e_tot_ha']:.10f} Ha (Angstrom)")
                     saved = path
                 except OSError as exc:
@@ -309,5 +309,5 @@ class Session:
             md = res.get("modiagram")
             if md:
                 res["modiagram"] = {k: v for k, v in md.items() if k != "html"}
-            return json.dumps({"app": "QuantumChem-TUS", "structure": self.structure, "results": res},
+            return json.dumps({"app": "OrbiTUS", "structure": self.structure, "results": res},
                               ensure_ascii=False, indent=1)

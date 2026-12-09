@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import example, prepare, settings
-from quantumchem_tus.engine import calc, modiagram, options
+from orbitus.engine import calc, modiagram, options
 
 
 @pytest.mark.parametrize("name, left, right", [

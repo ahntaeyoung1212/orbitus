@@ -1,7 +1,7 @@
-// Thin client for the QuantumChem-TUS HTTP API (docs/API.md).
+// Thin client for the OrbiTUS HTTP API (docs/API.md).
 import { S } from './strings.js';
 
-const meta = document.querySelector('meta[name="qctus-token"]');
+const meta = document.querySelector('meta[name="orbitus-token"]');
 const TOKEN = meta ? meta.getAttribute('content') : '';
 
 export class ApiError extends Error {
@@ -18,7 +18,7 @@ export const netHooks = { down: null, up: null };
 
 async function request(method, path, body, opts) {
   opts = opts || {};
-  const headers = { 'X-QCTUS-Token': TOKEN };
+  const headers = { 'X-ORBITUS-Token': TOKEN };
   const init = { method, headers, cache: 'no-store' };
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -68,6 +68,9 @@ export const api = {
     request('GET', `/api/orbital?channel=${encodeURIComponent(channel)}&index=${index | 0}&points=${points | 0}`, undefined, { text: true }),
   exportFile: (what) => request('POST', '/api/export', what),
   openWorkspace: () => request('POST', '/api/workspace/open', {}),
+  settings: () => request('GET', '/api/settings'),
+  setWorkspace: (body) => request('POST', '/api/settings/workspace', body),
+  pickFolder: () => request('POST', '/api/settings/workspace/pick', {}),
   selfTestReport: (report) => request('POST', '/api/selftest/report', report),
   example: (id) => request('GET', `/api/examples/${encodeURIComponent(id)}`, undefined, { text: true }),
 };

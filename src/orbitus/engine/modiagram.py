@@ -109,13 +109,13 @@ def run(symbols, coords, settings, tolerance=0.1, left="", right=""):
     check_fragments(symbols, left, right)
     from crystod import mol as cmol
     theory = "dft" if settings["theory"] == "dft" else "scf"
-    tmp = tempfile.mkdtemp(prefix="qctus-modiagram-", dir=os.environ.get("PYSCF_TMPDIR") or None)
+    tmp = tempfile.mkdtemp(prefix="orbitus-modiagram-", dir=os.environ.get("PYSCF_TMPDIR") or None)
     xyz = os.path.join(tmp, "molecule.xyz")
     out = os.path.join(tmp, "diagram.html")
     try:
         from . import symmetry
         xin = symmetry.orientation_for_crystod(symbols, coords, max(float(tolerance), 0.01))
-        xyzio.write_xyz(xyz, symbols, xin, "QuantumChem-TUS working geometry")
+        xyzio.write_xyz(xyz, symbols, xin, "OrbiTUS working geometry")
         try:
             d = cmol.PyscfDiagram(xyz, tolerance=max(float(tolerance), 0.01), left_spec=left, right_spec=right,
                                   basis=settings["basis"], theory=theory, xc=settings["xc"],

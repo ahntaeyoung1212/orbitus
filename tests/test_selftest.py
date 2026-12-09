@@ -8,8 +8,8 @@ import urllib.request
 import pytest
 
 from conftest import Client
-from quantumchem_tus import server as srv
-from quantumchem_tus.selftest import SelfTest
+from orbitus import server as srv
+from orbitus.selftest import SelfTest
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
 PNG_URL = "data:image/png;base64," + base64.b64encode(PNG).decode()
@@ -106,8 +106,8 @@ def test_selftest_log_records_stages(selftest_server):
 
 def test_main_no_window_selftest_timeout(tmp_path, monkeypatch):
     """The real entry point in --no-window self-test mode: timeout -> exit 2, report written."""
-    monkeypatch.setenv("QCTUS_WORKSPACE", str(tmp_path / "unused"))  # restored after the test
-    from quantumchem_tus.__main__ import main
+    monkeypatch.setenv("ORBITUS_WORKSPACE", str(tmp_path / "unused"))  # restored after the test
+    from orbitus.__main__ import main
     d = tmp_path / "m"
     t0 = time.time()
     code = main(["--no-window", "--self-test", str(d), "--self-test-timeout", "1"])
@@ -115,3 +115,9 @@ def test_main_no_window_selftest_timeout(tmp_path, monkeypatch):
     with open(d / "report.json", encoding="utf-8") as f:
         assert json.load(f)["errors"] == ["timeout"]
     assert (d / "workspace").is_dir() and (d / "server.log").exists()
+    # the self-test never uses the user's settings: DIR/settings.json points at DIR/workspace,
+    # and the override is dropped so that the scenario can change the folder
+    with open(d / "settings.json", encoding="utf-8") as f:
+        assert json.load(f)["workspace"] == str(d / "workspace")
+    assert os.environ["ORBITUS_SETTINGS"] == str(d / "settings.json")
+    assert "ORBITUS_WORKSPACE" not in os.environ

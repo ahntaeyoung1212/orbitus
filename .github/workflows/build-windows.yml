@@ -1,10 +1,13 @@
-# Windows x64 build of QuantumChem-TUS: tests, PyInstaller app, zip, Inno Setup installer,
-# self-test of the frozen app (portable folder, Japanese paths) and of the installed copy.
+# Windows x64 build of OrbiTUS: tests, PyInstaller app, zip, Inno Setup installer,
+# self-test of the frozen app (portable folder, Japanese paths) and of the installed copy,
+# a reinstall that must keep the settings, an uninstall that removes them but no results,
+# and an upgrade check: QuantumChem-TUS 0.2.0 (the app's old name) installed first must be
+# replaced by the new installer.
 #
 # Artifacts:
-#   QuantumChem-TUS-Windows-x64   installer, zip, SHA256SUMS (only when everything passed)
-#   windows-diagnostics           pytest report, self-test folders (report.json, PNGs,
-#                                 server.log, app.log), install log, app logs (always)
+#   OrbiTUS-Windows-x64   installer, zip, SHA256SUMS (only when everything passed)
+#   windows-diagnostics   pytest report, self-test folders (report.json, PNGs,
+#                         server.log, app.log), install logs, app logs (always)
 name: Build Windows
 
 on:
@@ -46,7 +49,7 @@ jobs:
       - name: Ensure the WebView2 runtime
         timeout-minutes: 10
         run: |
-          # Same registry check as the app (quantumchem_tus/winsupport.py) and the installer.
+          # Same registry check as the app (orbitus/winsupport.py) and the installer.
           # GUESS: the windows-latest image ships Microsoft Edge and normally the WebView2
           # runtime as well; the bootstrapper is downloaded only if the check fails.
           $guid = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
@@ -98,7 +101,7 @@ jobs:
           # when started from source (jobs._prepare_worker_env). The tests call CrystOD etc.
           # in the pytest process itself, so run pytest in the same mode.
           PYTHONUTF8: "1"
-          QCTUS_NO_OPEN: "1"
+          ORBITUS_NO_OPEN: "1"
         run: |
           & .\.venv\Scripts\python.exe -m pytest -q -ra --junitxml="$env:CI_OUT\pytest.xml"
 
@@ -118,7 +121,7 @@ jobs:
           $env:TEMP = $env:JP_TEMP
           $env:TMP = $env:JP_TEMP
           try {
-            ./packaging/windows/run_selftest.ps1 -Exe dist\QuantumChem-TUS\QuantumChem-TUS.exe -OutDir $env:JP_OUT -TimeoutSeconds 900
+            ./packaging/windows/run_selftest.ps1 -Exe dist\OrbiTUS\OrbiTUS.exe -OutDir $env:JP_OUT -TimeoutSeconds 900
             $code = $LASTEXITCODE
           } finally {
             # copy to an ASCII path for upload-artifact
@@ -133,44 +136,183 @@ jobs:
       - name: Install silently (per user)
         timeout-minutes: 10
         run: |
-          $setup = Get-ChildItem dist -Filter 'QuantumChem-TUS-*-Windows-x64-Setup.exe' | Select-Object -First 1
+          $setup = Get-ChildItem dist -Filter 'OrbiTUS-*-Windows-x64-Setup.exe' | Select-Object -First 1
           if (-not $setup) { throw 'installer not found in dist' }
           $log = "$env:CI_OUT\install.log"
           $p = Start-Process -FilePath $setup.FullName -PassThru -Wait `
                -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER', '/NORESTART', "/LOG=`"$log`""
           Write-Host "installer exit code $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "installer failed ($($p.ExitCode))" }
-          $exe = Join-Path $env:LOCALAPPDATA 'Programs\QuantumChem-TUS\QuantumChem-TUS.exe'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\OrbiTUS\OrbiTUS.exe'
           if (-not (Test-Path -LiteralPath $exe)) { throw "$exe missing after install" }
-          $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\QuantumChem-TUS.lnk'
+          $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\OrbiTUS.lnk'
           Write-Host "start-menu shortcut present: $(Test-Path -LiteralPath $lnk)"
           (Get-Item -LiteralPath $exe).VersionInfo | Format-List FileVersion, ProductVersion, FileDescription | Out-Host
 
       - name: Self-test of the installed copy
         timeout-minutes: 25
         run: |
-          $exe = Join-Path $env:LOCALAPPDATA 'Programs\QuantumChem-TUS\QuantumChem-TUS.exe'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\OrbiTUS\OrbiTUS.exe'
           ./packaging/windows/run_selftest.ps1 -Exe $exe -OutDir "$env:CI_OUT\selftest-installed" -TimeoutSeconds 900
+
+      - name: Reinstall over the installed copy (an upgrade keeps the settings)
+        timeout-minutes: 10
+        env:
+          JP_RESULTS: ${{ runner.temp }}\結果 フォルダ\OrbiTUS
+        run: |
+          # what a student has after choosing a results folder in 「設定」 (orbitus/settings.py)
+          $settings = Join-Path $env:LOCALAPPDATA 'OrbiTUS\settings.json'
+          New-Item -ItemType Directory -Force -Path (Split-Path $settings) | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $env:JP_RESULTS 'H2O') | Out-Null
+          Set-Content -LiteralPath (Join-Path $env:JP_RESULTS 'H2O\keep-me.txt') -Value 'user data' -Encoding ASCII
+          $json = @{ version = 1; workspace = $env:JP_RESULTS } | ConvertTo-Json -Compress
+          [System.IO.File]::WriteAllText($settings, $json, (New-Object System.Text.UTF8Encoding $false))
+          $before = Get-FileHash -Algorithm SHA256 -LiteralPath $settings
+          $setup = Get-ChildItem dist -Filter 'OrbiTUS-*-Windows-x64-Setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'installer not found in dist' }
+          $log = "$env:CI_OUT\install-reinstall.log"
+          $p = Start-Process -FilePath $setup.FullName -PassThru -Wait `
+               -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER', '/NORESTART', "/LOG=`"$log`""
+          Write-Host "installer exit code $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "installer failed ($($p.ExitCode))" }
+          if (-not (Test-Path -LiteralPath $settings)) { throw "settings.json was removed by the upgrade install" }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $settings).Hash -ne $before.Hash) { throw 'settings.json was changed by the upgrade install' }
+          Write-Host 'settings kept by the upgrade install'
 
       - name: Uninstall silently
         timeout-minutes: 10
+        env:
+          JP_RESULTS: ${{ runner.temp }}\結果 フォルダ\OrbiTUS
         run: |
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\QuantumChem-TUS'
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\OrbiTUS'
           $unins = Get-ChildItem -LiteralPath $dir -Filter 'unins*.exe' | Select-Object -First 1
           if (-not $unins) { throw 'uninstaller not found' }
           $p = Start-Process -FilePath $unins.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
           Write-Host "uninstaller exit code $($p.ExitCode)"
           # GUESS: the uninstaller re-launches a copy of itself from %TEMP%, so the process we
           # waited for may end before the files are gone: poll for up to 60 s.
-          $exe = Join-Path $dir 'QuantumChem-TUS.exe'
+          $exe = Join-Path $dir 'OrbiTUS.exe'
           for ($i = 0; $i -lt 60 -and (Test-Path -LiteralPath $exe); $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path -LiteralPath $exe) { throw 'app still present 60 s after uninstall' }
+          # the settings file goes, the results (in the chosen folder) stay
+          $settings = Join-Path $env:LOCALAPPDATA 'OrbiTUS\settings.json'
+          if (Test-Path -LiteralPath $settings) { throw "settings.json still present after uninstall: $settings" }
+          $keep = Join-Path $env:JP_RESULTS 'H2O\keep-me.txt'
+          if (-not (Test-Path -LiteralPath $keep)) { throw "the uninstaller deleted results: $keep" }
+          Remove-Item -LiteralPath (Split-Path $env:JP_RESULTS) -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host 'uninstalled (settings removed, results kept)'
+
+      # ---- upgrade from QuantumChem-TUS 0.2.0 (the same app under its old name and AppId) ----
+      - name: "Upgrade check: install QuantumChem-TUS 0.2.0"
+        timeout-minutes: 15
+        run: |
+          $url = 'https://github.com/ahntaeyoung1212/orbitus/releases/download/v0.2.0/QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe'
+          $sha = '6f5f60f2ad5b752d0d32e4d8885cadbe86c3742d7b59a79b4e235177b9eb045d'
+          $dir = Join-Path $env:RUNNER_TEMP 'old-release'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $old = Join-Path $dir 'QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $old
+          $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $old).Hash.ToLowerInvariant()
+          Write-Host "SHA-256 $got"
+          if ($got -ne $sha) { throw "SHA-256 mismatch for $url (expected $sha)" }
+          $log = "$env:CI_OUT\install-old-0.2.0.log"
+          $p = Start-Process -FilePath $old -PassThru -Wait `
+               -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER', '/NORESTART', "/LOG=`"$log`""
+          Write-Host "old installer exit code $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "old installer failed ($($p.ExitCode))" }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A612B0AB-CBAA-4A39-A9D7-974F8B8010F4}_is1'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\QuantumChem-TUS\QuantumChem-TUS.exe'
+          $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\QuantumChem-TUS.lnk'
+          if (-not (Test-Path -LiteralPath $key)) { throw "old uninstall key missing: $key" }
+          if (-not (Test-Path -LiteralPath $exe)) { throw "old app missing: $exe" }
+          if (-not (Test-Path -LiteralPath $lnk)) { throw "old start-menu shortcut missing: $lnk" }
+          Get-ItemProperty -LiteralPath $key | Format-List DisplayName, DisplayVersion, InstallLocation, UninstallString | Out-Host
+          # what an existing user has: logs of the old app (to be removed) and results (to be kept)
+          $oldLogs = Join-Path $env:LOCALAPPDATA 'QuantumChem-TUS\logs'
+          New-Item -ItemType Directory -Force -Path $oldLogs | Out-Null
+          Set-Content -LiteralPath (Join-Path $oldLogs 'quantumchem-tus.log') -Value 'dummy log of 0.2.0' -Encoding ASCII
+          $results = Join-Path $env:USERPROFILE 'QuantumChem-TUS\XYZ_H2O'
+          New-Item -ItemType Directory -Force -Path $results | Out-Null
+          Set-Content -LiteralPath (Join-Path $results 'keep-me.txt') -Value 'user data of 0.2.0' -Encoding ASCII
+          Write-Host 'QuantumChem-TUS 0.2.0 installed'
+
+      - name: "Upgrade check: install OrbiTUS over it"
+        timeout-minutes: 15
+        run: |
+          $setup = Get-ChildItem dist -Filter 'OrbiTUS-*-Windows-x64-Setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'installer not found in dist' }
+          $m = Select-String -LiteralPath 'packaging\windows\installer.iss' -Pattern '^AppId=\{\{([0-9A-Fa-f-]{36})\}' | Select-Object -First 1
+          if (-not $m) { throw 'AppId not found in packaging\windows\installer.iss' }
+          $newId = $m.Matches[0].Groups[1].Value
+          $log = "$env:CI_OUT\install-upgrade.log"
+          $p = Start-Process -FilePath $setup.FullName -PassThru -Wait `
+               -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER', '/NORESTART', "/LOG=`"$log`""
+          Write-Host "installer exit code $($p.ExitCode)"
+          if (Test-Path -LiteralPath $log) {
+            Write-Host '== installer log lines about the old version'
+            Select-String -LiteralPath $log -Pattern 'QuantumChem-TUS' | ForEach-Object { Write-Host $_.Line }
+          }
+          if ($p.ExitCode -ne 0) { throw "installer failed ($($p.ExitCode))" }
+          $uninst = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          $programs = @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+                        (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'))
+          $problems = @()
+          # the old version must be gone ...
+          $oldKey = "$uninst\{A612B0AB-CBAA-4A39-A9D7-974F8B8010F4}_is1"
+          $oldDir = Join-Path $env:LOCALAPPDATA 'Programs\QuantumChem-TUS'
+          $oldLogs = Join-Path $env:LOCALAPPDATA 'QuantumChem-TUS\logs'
+          if (Test-Path -LiteralPath $oldKey) { $problems += "old uninstall key still present: $oldKey" }
+          if (Test-Path -LiteralPath $oldDir) {
+            $problems += "old install folder still present: $oldDir"
+            Get-ChildItem -LiteralPath $oldDir -Recurse -Force | Select-Object -First 20 | ForEach-Object { Write-Host "  left: $($_.FullName)" }
+          }
+          foreach ($d in $programs) {
+            $l = Join-Path $d 'QuantumChem-TUS.lnk'
+            if (Test-Path -LiteralPath $l) { $problems += "old start-menu shortcut still present: $l" }
+          }
+          if (Test-Path -LiteralPath $oldLogs) { $problems += "old log folder still present: $oldLogs" }
+          # ... the user's results must stay ...
+          $keep = Join-Path $env:USERPROFILE 'QuantumChem-TUS\XYZ_H2O\keep-me.txt'
+          if (-not (Test-Path -LiteralPath $keep)) { $problems += "old results were deleted: $keep" }
+          # ... and the new version must be there
+          $newKey = "$uninst\{$newId}_is1"
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\OrbiTUS\OrbiTUS.exe'
+          if (-not (Test-Path -LiteralPath $newKey)) { $problems += "new uninstall key missing: $newKey" }
+          if (-not (Test-Path -LiteralPath $exe)) { $problems += "new app missing: $exe" }
+          $newLnk = @($programs | ForEach-Object { Join-Path $_ 'OrbiTUS.lnk' } | Where-Object { Test-Path -LiteralPath $_ })
+          if ($newLnk.Count -eq 0) { $problems += 'new start-menu shortcut missing' } else { Write-Host "new shortcut: $($newLnk[0])" }
+          if ($problems.Count -gt 0) {
+            foreach ($x in $problems) { Write-Host "!! $x" }
+            throw "upgrade check failed ($($problems.Count) problem(s))"
+          }
+          Get-ItemProperty -LiteralPath $newKey | Format-List DisplayName, DisplayVersion, InstallLocation | Out-Host
+          Write-Host 'QuantumChem-TUS 0.2.0 was replaced by OrbiTUS'
+
+      - name: "Upgrade check: self-test of the upgraded copy"
+        timeout-minutes: 25
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\OrbiTUS\OrbiTUS.exe'
+          ./packaging/windows/run_selftest.ps1 -Exe $exe -OutDir "$env:CI_OUT\selftest-upgraded" -TimeoutSeconds 900
+
+      - name: "Upgrade check: uninstall"
+        timeout-minutes: 10
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\OrbiTUS'
+          $unins = Get-ChildItem -LiteralPath $dir -Filter 'unins*.exe' | Select-Object -First 1
+          if (-not $unins) { throw 'uninstaller not found' }
+          $p = Start-Process -FilePath $unins.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          Write-Host "uninstaller exit code $($p.ExitCode)"
+          $exe = Join-Path $dir 'OrbiTUS.exe'
+          for ($i = 0; $i -lt 60 -and (Test-Path -LiteralPath $exe); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path -LiteralPath $exe) { throw 'app still present 60 s after uninstall' }
+          # the dummy results of the upgrade check
+          Remove-Item -LiteralPath (Join-Path $env:USERPROFILE 'QuantumChem-TUS') -Recurse -Force -ErrorAction SilentlyContinue
           Write-Host 'uninstalled'
 
       - name: Collect app logs
         if: always()
         run: |
-          $logs = Join-Path $env:LOCALAPPDATA 'QuantumChem-TUS\logs'
+          $logs = Join-Path $env:LOCALAPPDATA 'OrbiTUS\logs'
           if (Test-Path -LiteralPath $logs) {
             Copy-Item -LiteralPath $logs -Destination "$env:CI_OUT\app-logs" -Recurse -Force
           } else {
@@ -190,10 +332,10 @@ jobs:
         if: success() && steps.pytest.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
-          name: QuantumChem-TUS-Windows-x64
+          name: OrbiTUS-Windows-x64
           path: |
-            dist/QuantumChem-TUS-*-Windows-x64-Setup.exe
-            dist/QuantumChem-TUS-*-Windows-x64.zip
+            dist/OrbiTUS-*-Windows-x64-Setup.exe
+            dist/OrbiTUS-*-Windows-x64.zip
             dist/SHA256SUMS-Windows-x64.txt
           if-no-files-found: error
           retention-days: 30

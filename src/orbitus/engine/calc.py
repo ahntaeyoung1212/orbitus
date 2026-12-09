@@ -425,7 +425,7 @@ level=INFO
 handlers=h
 
 [handler_h]
-class=quantumchem_tus.engine.calc._EmitLogHandler
+class=orbitus.engine.calc._EmitLogHandler
 level=INFO
 formatter=f
 args=()
@@ -486,7 +486,7 @@ def optimize(symbols, coords, settings, sym, tolerance, symmetrize, max_steps=10
              text=f"ステップ {len(traj)}: E = {e * HARTREE_TO_EV:.4f} eV，勾配の最大値 {step['grad_max']:.2e} Ha/Bohr")
         emit("log", text=f"opt cycle {cyc}: E = {e:.10f} Ha, grad rms {step['grad_rms']:.3e}, max {step['grad_max']:.3e}")
 
-    tmpdir = tempfile.mkdtemp(prefix="qctus-geomopt-", dir=lib.param.TMPDIR)  # inside the job's scratch folder
+    tmpdir = tempfile.mkdtemp(prefix="orbitus-geomopt-", dir=lib.param.TMPDIR)  # inside the job's scratch folder
     old_tmp = lib.param.TMPDIR
     old_cwd = os.getcwd()
     lib.param.TMPDIR = tmpdir

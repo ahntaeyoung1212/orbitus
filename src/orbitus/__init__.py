@@ -1,9 +1,9 @@
-"""QuantumChem-TUS: a GUI for PySCF and CrystOD, made for the course マテリアル計算科学."""
+"""OrbiTUS: a GUI for PySCF and CrystOD, made for the course マテリアル計算科学."""
 
 import os as _os
 import sys as _sys
 
-__version__ = "0.2.0"
+__version__ = "0.2.2"
 
 # macOS only: cap OpenBLAS threads before numpy / scipy are imported (OpenBLAS reads the
 # variable once, at load). The macOS numpy / scipy wheels (macosx_11_0 / 12_0 arm64) use

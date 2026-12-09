@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from conftest import LECTURE, example, needs_lecture, prepare, random_rotation, settings
-from quantumchem_tus.engine import calc, symmetry, xyzio
+from orbitus.engine import calc, symmetry, xyzio
 
 
 @pytest.mark.parametrize("name, group, kind", [

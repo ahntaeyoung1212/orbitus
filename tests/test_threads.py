@@ -1,4 +1,4 @@
-"""OpenBLAS thread cap on macOS (quantumchem_tus/__init__.py, packaging/launcher.py).
+"""OpenBLAS thread cap on macOS (orbitus/__init__.py, packaging/launcher.py).
 
 Each check runs in a fresh interpreter, because OpenBLAS reads
 OPENBLAS_NUM_THREADS only once, when numpy / scipy load it.
@@ -14,7 +14,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="the cap is app
 
 PROBE = """
 import ctypes, glob, json, os
-import quantumchem_tus
+import orbitus
 import numpy
 blas = None
 for p in glob.glob(os.path.join(os.path.dirname(numpy.__file__), ".dylibs", "libscipy_openblas64_*.dylib")):
@@ -25,7 +25,7 @@ for p in glob.glob(os.path.join(os.path.dirname(numpy.__file__), ".dylibs", "lib
     except (OSError, AttributeError):
         pass
 print(json.dumps({"env": os.environ.get("OPENBLAS_NUM_THREADS"),
-                  "cap": quantumchem_tus._MACOS_OPENBLAS_THREADS, "blas": blas}))
+                  "cap": orbitus._MACOS_OPENBLAS_THREADS, "blas": blas}))
 """
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -55,7 +55,7 @@ def test_user_value_is_respected():
 
 
 def test_frozen_launcher_uses_the_same_cap():
-    import quantumchem_tus
+    import orbitus
     with open(os.path.join(ROOT, "packaging", "launcher.py"), encoding="utf-8") as f:
         text = f.read()
-    assert f'os.environ.setdefault("OPENBLAS_NUM_THREADS", "{quantumchem_tus._MACOS_OPENBLAS_THREADS}")' in text
+    assert f'os.environ.setdefault("OPENBLAS_NUM_THREADS", "{orbitus._MACOS_OPENBLAS_THREADS}")' in text

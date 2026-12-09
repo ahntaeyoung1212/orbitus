@@ -408,12 +408,12 @@ function stopDisplaysForJob(kind) {
 }
 
 function rememberJobSettings(id, settings) {
-  try { window.localStorage.setItem(`qctus.job.${id}`, JSON.stringify(settings)); } catch (e) { /* storage unavailable */ }
+  try { window.localStorage.setItem(`orbitus.job.${id}`, JSON.stringify(settings)); } catch (e) { /* storage unavailable */ }
 }
 
 function recalledJobSettings(id) {
   try {
-    const v = window.localStorage.getItem(`qctus.job.${id}`);
+    const v = window.localStorage.getItem(`orbitus.job.${id}`);
     return v ? JSON.parse(v) : null;
   } catch (e) {
     return null;

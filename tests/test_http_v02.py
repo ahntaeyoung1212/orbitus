@@ -20,7 +20,7 @@ def _load(server, example):
 def test_meta_theories_and_version(server):
     st, m = server.get("/api/meta")
     assert st == 200
-    assert m["app"]["version"] == "0.2.0"
+    assert m["app"]["version"] == "0.2.2"
     ids = [t["id"] for t in m["theories"]]
     assert ids == ["hf", "dft", "mp2", "ccsd", "ccsd_t"]
     t = {x["id"]: x for x in m["theories"]}

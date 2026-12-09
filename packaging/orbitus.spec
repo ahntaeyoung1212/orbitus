@@ -1,8 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for QuantumChem-TUS (onedir; .app bundle on macOS).
+"""PyInstaller spec for OrbiTUS (onedir; .app bundle on macOS).
 
 Build with packaging/build_macos.sh (macOS) or packaging/build_windows.ps1 (Windows x64,
-result dist\\QuantumChem-TUS\\QuantumChem-TUS.exe; the Windows branch below was written from
+result dist\\OrbiTUS\\OrbiTUS.exe; the Windows branch below was written from
 the win_amd64 wheels' file lists and has not been run on Windows yet).
 
 What is collected and why was established with a freezing probe (PySCF RHF/B3LYP/
@@ -44,10 +44,10 @@ from PyInstaller.utils.hooks import (
 SPEC_DIR = os.path.dirname(os.path.abspath(SPEC))  # noqa: F821 (SPEC is defined by PyInstaller)
 ROOT = os.path.dirname(SPEC_DIR)
 SRC = os.path.join(ROOT, "src")
-PKG = os.path.join(SRC, "quantumchem_tus")
+PKG = os.path.join(SRC, "orbitus")
 
-APP_NAME = "QuantumChem-TUS"
-BUNDLE_ID = "jp.ac.tus.mochizuki.quantumchem-tus"
+APP_NAME = "OrbiTUS"
+BUNDLE_ID = "jp.ac.tus.mochizuki.orbitus"
 # Set to True only once the app handles "open file" events itself: pywebview 6.2
 # does not forward application:openFile: to Python, so registering .xyz would
 # let Finder offer the app for .xyz files without the file ever arriving.
@@ -59,7 +59,7 @@ def read_version():
     with open(os.path.join(PKG, "__init__.py"), encoding="utf-8") as f:
         m = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', f.read(), re.M)
     if not m:
-        raise SystemExit("quantumchem_tus.__version__ not found")
+        raise SystemExit("orbitus.__version__ not found")
     return m.group(1)
 
 
@@ -69,11 +69,11 @@ DATA_EXCLUDES = ["**/tests/**", "**/test/**", "**/*.h", "**/include/**", "**/cma
                  "**/pkgconfig/**", "**/*.pyi", "**/*.c", "**/*.pyx", "**/__pycache__/**"]
 
 datas = [
-    (os.path.join(PKG, "web"), "quantumchem_tus/web"),
-    (os.path.join(PKG, "data"), "quantumchem_tus/data"),
+    (os.path.join(PKG, "web"), "orbitus/web"),
+    (os.path.join(PKG, "data"), "orbitus/data"),
 ]
 binaries = []
-hiddenimports = collect_submodules("quantumchem_tus")
+hiddenimports = collect_submodules("orbitus")
 
 # --- PySCF: ctypes libraries (kept in pyscf/lib, pyscf/lib/deps/lib because they
 #     reference each other via @loader_path / the same folder) + basis sets + log.ini.
@@ -134,7 +134,7 @@ elif sys.platform == "win32":
     TARGET_ARCH = None
     hiddenimports += ["clr", "pythonnet", "clr_loader", "clr_loader.ffi", "_cffi_backend",
                       "webview.platforms.winforms", "webview.platforms.edgechromium",
-                      "webview.platforms.win32", "quantumchem_tus.winsupport"]
+                      "webview.platforms.win32", "orbitus.winsupport"]
     binaries += collect_dynamic_libs("webview")
     datas += collect_data_files("webview", subdir="lib")
     binaries += collect_dynamic_libs("clr_loader")
@@ -253,7 +253,7 @@ if sys.platform == "darwin":
         info_plist=info_plist,
     )
 elif sys.platform == "win32":
-    # onedir folder dist\QuantumChem-TUS\QuantumChem-TUS.exe (+ _internal\); the
+    # onedir folder dist\OrbiTUS\OrbiTUS.exe (+ _internal\); the
     # installer (packaging/windows/installer.iss) and the zip are made from this folder
     # by packaging/build_windows.ps1. Not code-signed.
     pass

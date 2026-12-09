@@ -4,9 +4,9 @@ import time
 
 import pytest
 
-from quantumchem_tus import winsupport
-from quantumchem_tus.jobs import JobManager
-from quantumchem_tus.session import safe_name
+from orbitus import winsupport
+from orbitus.jobs import JobManager
+from orbitus.session import safe_name
 
 
 # ------------------------------------------------------------- file names
@@ -132,7 +132,7 @@ def test_job_scratch_removed_after_cancel():
 def test_prepare_worker_env_sets_utf8_on_windows(monkeypatch):
     import sys
     import types
-    from quantumchem_tus import jobs
+    from orbitus import jobs
     monkeypatch.delenv("PYTHONUTF8", raising=False)
     fake = types.SimpleNamespace(platform="win32", flags=types.SimpleNamespace(utf8_mode=0))
     monkeypatch.setattr(jobs, "sys", fake)

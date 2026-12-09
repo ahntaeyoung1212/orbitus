@@ -9,6 +9,7 @@ import { svgToPng } from './figure.js';
 import { dosDebug, dosFigure } from './panel-dos.js';
 import { scanDebug, scanFigure } from './panel-scan.js';
 import { makeGrid, gaussSum, fullRange, groupCoef, decompose, integrate } from './dosmath.js';
+import { showWorkspace } from './settings-dialog.js';
 
 const STEP_TIMEOUT = 60000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -169,7 +170,7 @@ const pct = (x) => `${(x * 100).toFixed(2)} %`;
 // ---------- the run ----------
 export async function runSelfTest() {
   const report = {
-    ok: false, user_agent: navigator.userAgent, steps: [], errors: window.__qctusSelfTestErrors || [], images: {},
+    ok: false, user_agent: navigator.userAgent, steps: [], errors: window.__orbitusSelfTestErrors || [], images: {},
   };
   const T0 = Date.now();
   const T0perf = performance.now();
@@ -509,9 +510,41 @@ export async function runSelfTest() {
     return `inner ${window.innerWidth}x${window.innerHeight}, panels ${widths.join(' / ')} px`;
   });
 
+  // results folder: change it in the 「設定」 dialog to a folder whose name has a space and
+  // Japanese characters, save a file into it, then change back through the API
+  // (the self-test runs with DIR/settings.json pointing at DIR/workspace, never the user's)
+  await step('settings_workspace', async () => {
+    const s0 = await api.settings();
+    check(!s0.locked && s0.source === 'settings', `settings: locked ${s0.locked}, source ${s0.source}`);
+    const orig = s0.workspace;
+    const sep = /^[A-Za-z]:\\|^\\\\/.test(orig) ? '\\' : '/';
+    const target = orig.slice(0, orig.lastIndexOf(sep)) + sep + '結果 フォルダ（テスト）';
+    $('#btn-settings').click();
+    const dlg = await waitFor(() => $('.modal-back .settings-dialog'), 5000, 'settings dialog');
+    check(dlg.getAttribute('role') === 'dialog' && dlg.getAttribute('aria-modal') === 'true', 'dialog roles');
+    const input = $('#settings-ws-path', dlg);
+    check(input.value === orig, `field "${input.value}" (expected ${orig})`);
+    check($('.ws-pick', dlg).hidden === !s0.can_pick, `pick button hidden ${$('.ws-pick', dlg).hidden}, can_pick ${s0.can_pick}`);
+    input.value = target;
+    input.dispatchEvent(new Event('input'));
+    $('.ws-apply', dlg).click();
+    await waitFor(() => !$('.modal-back .settings-dialog'), 10000, 'dialog closed after the change');
+    const s1 = await api.settings();
+    check(s1.workspace === target && s1.source === 'settings', `settings after change: ${s1.workspace} (${s1.source})`);
+    const m = await api.meta();
+    check(m.workspace === target, `meta.workspace ${m.workspace}`);
+    check(state.meta.workspace === target && $('#btn-workspace').title.indexOf(target) >= 0, 'page does not show the new folder');
+    const r = await api.exportFile({ what: 'structure_xyz' });
+    check(r.path.indexOf(target + sep) === 0, `saved to ${r.path}, not inside ${target}`);
+    const s2 = await api.setWorkspace({ path: orig });
+    showWorkspace(s2.workspace);
+    check(s2.workspace === orig && (await api.meta()).workspace === orig, `not changed back: ${s2.workspace}`);
+    return `${orig} → ${target} (saved ${r.path.slice(target.length + 1)}) → ${s2.workspace}; can_pick ${s0.can_pick}`;
+  });
+
   report.ok = report.steps.every((s) => s.ok) && report.errors.length === 0;
   report.seconds = Math.round((Date.now() - T0) / 100) / 10;
-  window.__qctusSelfTestResult = report;
+  window.__orbitusSelfTestResult = report;
   const nOk = report.steps.filter((s) => s.ok).length;
   console.log(`[selftest] ${report.ok ? 'PASSED' : 'FAILED'}: ${nOk}/${report.steps.length} steps, ${report.errors.length} errors, ${report.seconds} s`);
   showBanner(t('selfTestDone', { n: report.steps.length, ok: nOk }), true);
@@ -519,7 +552,7 @@ export async function runSelfTest() {
     await api.selfTestReport(report);
     console.log('[selftest] report posted');
   } catch (e) {
-    if (e.status === 404) console.log('[selftest] not started in self-test mode (404): report kept in window.__qctusSelfTestResult');
+    if (e.status === 404) console.log('[selftest] not started in self-test mode (404): report kept in window.__orbitusSelfTestResult');
     else console.log(`[selftest] could not post the report: ${e.message} ${e.detail || ''}`);
   }
   return report;

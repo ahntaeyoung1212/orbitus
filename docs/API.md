@@ -1,8 +1,8 @@
-# QuantumChem-TUS: internal HTTP API (v1)
+# OrbiTUS: internal HTTP API (v1)
 
-QuantumChem-TUS is a single-user desktop application. The Python backend
-(`quantumchem_tus.server`) listens on `127.0.0.1` only. It serves the web UI
-(static files of `src/quantumchem_tus/web/` under `/`) and a JSON API under
+OrbiTUS is a single-user desktop application. The Python backend
+(`orbitus.server`) listens on `127.0.0.1` only. It serves the web UI
+(static files of `src/orbitus/web/` under `/`) and a JSON API under
 `/api/`. The window is a pywebview window that shows `http://127.0.0.1:<port>/`;
 the same page works in an ordinary browser, which is how the UI is tested.
 
@@ -18,10 +18,10 @@ same commit as the code.
   vibrational mode indices in arrays are 0-based; the label of a mode is ν1, ν2, …
   in order of increasing frequency.
 - `spin` is **2S = Nα − Nβ** (as in the lecture scripts), not the multiplicity.
-- Every `/api/` request carries the header `X-QCTUS-Token: <token>`. The token is
+- Every `/api/` request carries the header `X-ORBITUS-Token: <token>`. The token is
   generated at start-up and is written into the served `index.html` as
-  `<meta name="qctus-token" content="…">` (the server replaces the placeholder
-  `__QCTUS_TOKEN__`). Without it the answer is 403. The server also rejects a
+  `<meta name="orbitus-token" content="…">` (the server replaces the placeholder
+  `__ORBITUS_TOKEN__`). Without it the answer is 403. The server also rejects a
   `Host` header that is not `127.0.0.1:<port>` or `localhost:<port>`.
 - Errors: HTTP 4xx/5xx with
   `{"error": {"code": "bad_spin", "message": "<Japanese, shown to the student as is>", "detail": "<optional, English or traceback>"}}`.
@@ -191,7 +191,7 @@ within 2×10⁻³ eV and they carry the same label.
   "energy_change_ev": -0.349,
   "structure": {},
   "scf": {},
-  "saved_xyz": "/Users/…/QuantumChem-TUS/XYZ_H2O/XYZ_H2O-finish.xyz",
+  "saved_xyz": "/Users/…/OrbiTUS/XYZ_H2O/XYZ_H2O-finish.xyz",
   "note": "",
   "timing_s": 2.1
 }
@@ -207,7 +207,7 @@ the frame of the starting structure.
 
 ```json
 {
-  "app": {"name": "QuantumChem-TUS", "version": "0.1.0"},
+  "app": {"name": "OrbiTUS", "version": "0.2.2"},
   "versions": {"python": "3.12.13", "pyscf": "2.15.0", "crystod": "0.5.0", "geometric": "1.1.1"},
   "basis_sets": [{"id": "sto-3g", "label": "STO-3G", "group": "最小基底", "note": "最も小さい基底．計算は速いが精度は低い．"}],
   "functionals": [{"id": "b3lyp", "label": "B3LYP", "note": ""}],
@@ -215,7 +215,7 @@ the frame of the starting structure.
   "defaults": {"settings": {"theory": "hf", "xc": "b3lyp", "basis": "sto-3g", "charge": 0, "spin": 0, "method": "auto"},
                "symmetrize": true, "tolerance": 0.1},
   "examples": [{"id": "H2O", "label": "水", "formula_html": "H<sub>2</sub>O"}],
-  "workspace": "/Users/…/QuantumChem-TUS"
+  "workspace": "/Users/…/OrbiTUS"
 }
 ```
 
@@ -315,7 +315,7 @@ there is no ScfResult for the current structure revision.
 ### `POST /api/export`
 
 Writes a file into the workspace folder of the molecule and answers
-`{"path": "/Users/…/QuantumChem-TUS/XYZ_H2O/MO_005_HOMO.cube"}`.
+`{"path": "/Users/…/OrbiTUS/XYZ_H2O/MO_005_HOMO.cube"}`.
 
 ```json
 {"what": "structure_xyz"}
@@ -402,12 +402,15 @@ Linux).
 
 ## 5. Self-test
 
-`python -m quantumchem_tus --self-test DIR [--self-test-timeout 240] [--no-window]`
+`python -m orbitus --self-test DIR [--self-test-timeout 240] [--no-window]`
 runs a scripted scenario of the page in the real window (WKWebView / WebView2)
 without a human.
 
-- The workspace is `DIR/workspace` (never `~/QuantumChem-TUS`); DIR is created if
-  needed. The page is opened at `/?selftest=1`. With `--no-window` the URL with
+- The workspace is `DIR/workspace` (never `~/OrbiTUS`); DIR is created if
+  needed. Since 0.2.2 this comes from the settings file `DIR/settings.json`
+  (written at start, pointing at `DIR/workspace`) instead of an override:
+  `--workspace`, `--settings` and `$ORBITUS_WORKSPACE` are ignored, and the
+  user's settings file is never read or written (section 7). The page is opened at `/?selftest=1`. With `--no-window` the URL with
   `?selftest=1` is printed and the process waits for the report, so the scenario
   can also run in an ordinary browser.
 - `POST /api/selftest/report` (token required; 404 `not_found` when the app was
@@ -649,3 +652,109 @@ Clarifications of 6.1–6.3 (the contract text above was not changed):
   reference energies (first trajectory point with `correlation.e_ref_ev`), since
   the trajectory is on the HF surface.
 - New error codes: `needs_diatomic`, `posthf_hessian`.
+
+## 7. Version 0.2.2: results folder chosen in the app
+
+The student can choose the folder that receives the results in the 「設定」
+dialog of the header. The choice is saved and used again after a restart.
+
+### 7.1 Which folder is used
+
+1. `--workspace PATH` or `$ORBITUS_WORKSPACE`: an override for this run. The
+   setting is then **locked** (cannot be changed from the page).
+2. The folder saved in the settings file. If it cannot be used at start
+   (cannot be created or is not writable: a removed USB stick, a deleted network
+   share), the default is used for this run, the settings file stays as it is,
+   and `warning` (below) says so; the page shows it once as a toast and a log line.
+3. The default `~/OrbiTUS` (`%USERPROFILE%\OrbiTUS` on Windows).
+
+The chosen folder itself is the root: molecule folders are created directly
+inside it (`<folder>/<name>/`). `meta.workspace` is always the folder in use.
+
+### 7.2 Settings file
+
+UTF-8 JSON, `{"version": 1, "workspace": "/Users/…/結果"}` (`ensure_ascii=False`),
+written atomically (temporary file `.settings-*.tmp` in the same folder, then
+`os.replace`). A missing or unreadable file means "no settings".
+
+| | location |
+|---|---|
+| `--settings FILE` or `$ORBITUS_SETTINGS` | that file (tests, self-test) |
+| macOS | `~/Library/Application Support/OrbiTUS/settings.json` |
+| Windows | `%LOCALAPPDATA%\OrbiTUS\settings.json` (the uninstaller removes it; an upgrade install keeps it) |
+| others | `$XDG_CONFIG_HOME/orbitus/settings.json` (default `~/.config`) |
+
+`python -m orbitus --settings FILE` sets `$ORBITUS_SETTINGS` for the run (like
+`--workspace` sets `$ORBITUS_WORKSPACE`).
+
+### 7.3 `GET /api/settings`
+
+```json
+{
+  "workspace": "/Users/…/OrbiTUS",
+  "default": "/Users/…/OrbiTUS",
+  "is_default": true,
+  "locked": false,
+  "source": "default",
+  "settings_file": "/Users/…/Library/Application Support/OrbiTUS/settings.json",
+  "can_pick": true,
+  "warning": null
+}
+```
+
+- `source`: `"override"` (7.1 step 1), `"settings"` or `"default"`.
+- `can_pick`: a native folder dialog is available (the page runs in the
+  pywebview window); false with `--no-window` and `--browser`.
+- `warning`: the Japanese start-up message when the saved folder could not be
+  used, e.g. `保存先 /Volumes/USB/結果 が使えないため，既定の /Users/…/OrbiTUS に保存します．フォルダ /Volumes/USB/結果 を作れません（…）．`;
+  null otherwise (and after a successful change).
+
+### 7.4 `POST /api/settings/workspace`
+
+```json
+{"path": "/Users/…/Documents/計算 結果"}
+{"reset": true}
+```
+
+Validates the folder, switches to it at once for everything written afterwards,
+saves it in the settings file and answers like `GET /api/settings`. `reset`
+switches to the default folder and removes `workspace` from the file. Files
+already written stay where they are; nothing is moved or deleted.
+
+Validation: surrounding whitespace and double quotes are removed, `~` is
+expanded, the path must be absolute (on Windows with a drive or a UNC share),
+an existing non-folder is refused, the folder is created (`makedirs`) and a
+temporary file is created and removed in it. On any failure nothing changes.
+
+| status | `code` | when |
+|---|---|---|
+| 400 | `bad_path` | no `path` string, empty, relative |
+| 400 | `not_a_folder` | the path is an existing file |
+| 400 | `cannot_create` | the folder cannot be created |
+| 400 | `not_writable` | a file cannot be created in it |
+| 409 | `busy` | a job is running |
+| 409 | `locked` | an override is in force (7.1 step 1) |
+| 500 | `settings_not_saved` | the settings file cannot be written (the folder in use does not change) |
+
+### 7.5 `POST /api/settings/workspace/pick`
+
+Body `{}`. Opens the native folder dialog of the window (pywebview
+`create_file_dialog(FileDialog.FOLDER)`), starting in the current folder, waits
+until it is closed and answers `{"path": "<chosen folder>"}` or `{"path": null}`
+(cancelled). It only picks: the page puts the path into the text field and the
+student applies it with 7.4. The server keeps answering other requests while the
+dialog is open.
+
+| status | `code` | when |
+|---|---|---|
+| 409 | `no_dialog` | no window (`--no-window`, `--browser`) |
+| 409 | `dialog_open` | a dialog of this route is already open |
+| 500 | `dialog_failed` | the dialog raised an exception (`detail` has it) |
+
+### 7.6 Self-test
+
+The scenario of section 5 gains the step `settings_workspace` (15 steps in all):
+it reads `GET /api/settings`, changes the folder in the 「設定」 dialog to
+`DIR/結果 フォルダ（テスト）` (a space and Japanese characters), checks
+`GET /api/settings`, `meta.workspace` and that `structure_xyz` is saved inside
+it, and changes back to `DIR/workspace` through 7.4.

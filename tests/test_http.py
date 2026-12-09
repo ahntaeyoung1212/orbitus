@@ -14,9 +14,13 @@ def test_index_token_and_static(server):
         assert r.headers["Cache-Control"] == "no-store"
         assert r.headers["Content-Type"].startswith("text/html")
     assert f'content="{server.token}"' in html
-    assert "__QCTUS_TOKEN__" not in html
+    assert "__ORBITUS_TOKEN__" not in html
     st, _ = server.get("/vendor/3Dmol-min.js", text=True)
     assert st == 200
+    assert 'src="img/brand.png"' in html
+    with urllib.request.urlopen(server.base + "/img/brand.png") as r:  # header mark and favicon
+        assert r.headers["Content-Type"] == "image/png"
+        assert r.read(8) == b"\x89PNG\r\n\x1a\n"
     st, _ = server.get("/../../pyproject.toml", text=True)
     assert st == 404
     st, _ = server.get("/%2e%2e/%2e%2e/pyproject.toml", text=True)
@@ -33,7 +37,7 @@ def test_403_without_token_or_bad_host(server):
 def test_meta(server):
     st, m = server.get("/api/meta")
     assert st == 200
-    assert m["app"]["name"] == "QuantumChem-TUS"
+    assert m["app"]["name"] == "OrbiTUS"
     assert len(m["basis_sets"]) == 24 and len(m["functionals"]) == 10
     assert m["defaults"]["settings"]["basis"] == "sto-3g"
     assert m["versions"]["pyscf"] == "2.15.0"
@@ -243,7 +247,7 @@ def test_h_atom_lumo_and_gap(server):
 
 
 def test_restart_same_port():
-    from quantumchem_tus import server as srv
+    from orbitus import server as srv
     httpd, _ = srv.serve_in_thread(0)
     port = httpd.server_address[1]
     urllib.request.urlopen(srv.url_of(httpd)).read()  # leaves a connection in TIME_WAIT
@@ -254,7 +258,7 @@ def test_restart_same_port():
 
 
 def test_shutdown_terminates_worker(tmp_path):
-    from quantumchem_tus import server as srv
+    from orbitus import server as srv
     httpd, _ = srv.serve_in_thread(0, str(tmp_path))
     job = httpd.app.jobs.start("_sleep", {"symbols": [], "coords": [], "settings": {}, "seconds": 60}, 0)
     time.sleep(0.5)
@@ -264,13 +268,13 @@ def test_shutdown_terminates_worker(tmp_path):
 
 def test_no_reverse_dns_on_start(monkeypatch):
     import socket
-    from quantumchem_tus import server as srv
+    from orbitus import server as srv
 
     def boom(*a, **k):
         raise AssertionError("name resolution during start-up")
     monkeypatch.setattr(socket, "getfqdn", boom)
     monkeypatch.setattr(socket, "gethostbyaddr", boom)
-    monkeypatch.setenv("QCTUS_HTTP_LOG", "1")  # the log line must not resolve either
+    monkeypatch.setenv("ORBITUS_HTTP_LOG", "1")  # the log line must not resolve either
     httpd, _ = srv.serve_in_thread(0)
     try:
         with urllib.request.urlopen(srv.url_of(httpd), timeout=10) as r:

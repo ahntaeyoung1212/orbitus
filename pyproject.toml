@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "quantumchem-tus"
-version = "0.2.0"
+name = "orbitus"
+version = "0.2.2"
 description = "GUI application for PySCF and CrystOD: structure, molecular orbitals and vibrations of molecules (for the course マテリアル計算科学 at Tokyo University of Science)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,10 +26,10 @@ dependencies = [
 dev = ["pytest", "pyinstaller"]
 
 [project.gui-scripts]
-quantumchem-tus = "quantumchem_tus.__main__:main"
+orbitus = "orbitus.__main__:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/quantumchem_tus"]
+packages = ["src/orbitus"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

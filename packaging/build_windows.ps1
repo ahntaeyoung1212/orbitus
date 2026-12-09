@@ -1,4 +1,4 @@
-# Build QuantumChem-TUS for Windows x64: PyInstaller one-folder app, zip and Inno Setup installer.
+# Build OrbiTUS for Windows x64: PyInstaller one-folder app, zip and Inno Setup installer.
 #
 #   powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1 [-SkipInstaller] [-SelfTest]
 #
@@ -6,13 +6,13 @@
 #   - Python 3.12 x64 (python.org installer; found with "py -3.12", or -Python C:\path\to\python.exe)
 #   - Inno Setup 6.3+ for the installer (https://jrsoftware.org/isinfo.php), unless -SkipInstaller
 # Steps: (re)create .venv with Python 3.12, install packaging\requirements-windows.txt and the
-# project, run PyInstaller with packaging\quantumchem-tus.spec, optionally run the self-test of the
+# project, run PyInstaller with packaging\orbitus.spec, optionally run the self-test of the
 # frozen app, zip the folder, build the installer, print sizes and SHA-256 (also written to
 # dist\SHA256SUMS-Windows-x64.txt).
 # Outputs in dist\:
-#   QuantumChem-TUS\QuantumChem-TUS.exe            (one-folder build)
-#   QuantumChem-TUS-<version>-Windows-x64.zip       (the same folder, zipped)
-#   QuantumChem-TUS-<version>-Windows-x64-Setup.exe (installer)
+#   OrbiTUS\OrbiTUS.exe                     (one-folder build)
+#   OrbiTUS-<version>-Windows-x64.zip       (the same folder, zipped)
+#   OrbiTUS-<version>-Windows-x64-Setup.exe (installer)
 # Other switches: -Python <python.exe> (base interpreter for a new .venv), -SkipInstall (use .venv
 # as it is), -InstallOnly (stop after the venv), -SelfTestDir / -SelfTestTimeout.
 # PowerShell 5.1 compatible; keep this file ASCII-only.
@@ -30,13 +30,13 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$Spec = Join-Path $Root 'packaging\quantumchem-tus.spec'
+$Spec = Join-Path $Root 'packaging\orbitus.spec'
 $Req = Join-Path $Root 'packaging\requirements-windows.txt'
 $Iss = Join-Path $Root 'packaging\windows\installer.iss'
 $Dist = Join-Path $Root 'dist'
 $Work = Join-Path $Root 'build\pyinstaller'
-$AppDir = Join-Path $Dist 'QuantumChem-TUS'
-$Exe = Join-Path $AppDir 'QuantumChem-TUS.exe'
+$AppDir = Join-Path $Dist 'OrbiTUS'
+$Exe = Join-Path $AppDir 'OrbiTUS.exe'
 $Venv = Join-Path $Root '.venv'
 $VenvPy = Join-Path $Venv 'Scripts\python.exe'
 
@@ -73,11 +73,11 @@ if ($env:PROCESSOR_ARCHITEW6432) { $arch = $env:PROCESSOR_ARCHITEW6432 }
 if ($arch -ne 'AMD64') { Fail "this build needs Windows x64 (PROCESSOR_ARCHITECTURE = $arch)" }
 
 $version = $null
-$init = Get-Content -LiteralPath (Join-Path $Root 'src\quantumchem_tus\__init__.py') -Raw
+$init = Get-Content -LiteralPath (Join-Path $Root 'src\orbitus\__init__.py') -Raw
 if ($init -match '(?m)^__version__\s*=\s*["'']([^"'']+)["'']') { $version = $Matches[1] }
-if (-not $version) { Fail '__version__ not found in src\quantumchem_tus\__init__.py' }
+if (-not $version) { Fail '__version__ not found in src\orbitus\__init__.py' }
 $numeric = (([regex]::Matches($version, '\d+') | Select-Object -First 4 | ForEach-Object { $_.Value }) -join '.')
-Write-Host "== QuantumChem-TUS $version (Windows x64)"
+Write-Host "== OrbiTUS $version (Windows x64)"
 
 # ------------------------------------------------------------------ venv
 if (-not $SkipInstall) {
@@ -112,7 +112,7 @@ if (-not $SkipInstall) {
     Fail "-SkipInstall given but $VenvPy does not exist"
 }
 Invoke-Native $VenvPy @('-c', "import pyscf, webview, clr, PyInstaller; print('pyscf', pyscf.__version__, '/ pywebview', webview.__version__ if hasattr(webview, '__version__') else '?')")
-Invoke-Native $VenvPy @('-m', 'quantumchem_tus', '--help')
+Invoke-Native $VenvPy @('-m', 'orbitus', '--help')
 if ($InstallOnly) { Write-Host "== .venv ready: $VenvPy"; exit 0 }
 
 # ------------------------------------------------------------------ PyInstaller
@@ -126,7 +126,7 @@ foreach ($must in @('_internal\pyscf\lib\libcint.dll', '_internal\pyscf\lib\libx
                     '_internal\webview\lib\Microsoft.Web.WebView2.Core.dll',
                     '_internal\webview\lib\runtimes\win-x64\native\WebView2Loader.dll',
                     '_internal\pythonnet\runtime\Python.Runtime.dll',
-                    '_internal\quantumchem_tus\web\index.html', '_internal\pyscf\gto\basis\bse_meta.json')) {
+                    '_internal\orbitus\web\index.html', '_internal\pyscf\gto\basis\bse_meta.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $AppDir $must))) {
         Write-Host "warning: expected file missing from the build: $must" -ForegroundColor Yellow
     }
@@ -140,7 +140,7 @@ if ($SelfTest) {
 }
 
 # ------------------------------------------------------------------ zip
-$zip = Join-Path $Dist ("QuantumChem-TUS-{0}-Windows-x64.zip" -f $version)
+$zip = Join-Path $Dist ("OrbiTUS-{0}-Windows-x64.zip" -f $version)
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Write-Host "== zipping $AppDir"
@@ -165,7 +165,7 @@ if (-not $SkipInstaller) {
     }
     Invoke-Native $iscc @('/Q', "/DAppVersion=$version", "/DAppVersionNumeric=$numeric",
                           "/DAppSourceDir=$AppDir", "/DOutputDir=$Dist", $Iss)
-    $setup = Join-Path $Dist ("QuantumChem-TUS-{0}-Windows-x64-Setup.exe" -f $version)
+    $setup = Join-Path $Dist ("OrbiTUS-{0}-Windows-x64-Setup.exe" -f $version)
     if (-not (Test-Path -LiteralPath $setup)) { Fail "ISCC finished but $setup is missing" }
     $outputs = @($setup) + $outputs
 }

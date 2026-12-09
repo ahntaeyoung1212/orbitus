@@ -1,4 +1,4 @@
-# Pinned dependencies for building QuantumChem-TUS on Windows x64, CPython 3.12
+# Pinned dependencies for building OrbiTUS on Windows x64, CPython 3.12
 # (used by packaging/build_windows.ps1 and .github/workflows/build-windows.yml).
 #
 # Generated on macOS on 2026-12-09 with uv 0.12.1:

@@ -200,12 +200,12 @@ class JobManager:
             self.last = job
         _prepare_worker_env()
         try:
-            job.tmpdir = tempfile.mkdtemp(prefix=f"qctus-{job.id}-")
+            job.tmpdir = tempfile.mkdtemp(prefix=f"orbitus-{job.id}-")
         except OSError:
             job.tmpdir = None             # PySCF falls back to the system temp folder
         q = _CTX.Queue()
         proc = _CTX.Process(target=_worker_main, args=(kind, payload, q, job.tmpdir), daemon=True,
-                            name=f"qctus-{job.id}-{kind}")
+                            name=f"orbitus-{job.id}-{kind}")
         job.proc = proc
         proc.start()
         threading.Thread(target=self._watch, args=(job, q), daemon=True, name=f"watch-{job.id}").start()

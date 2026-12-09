@@ -14,13 +14,14 @@ import { initStructure } from './panel-structure.js';
 import { initLog } from './panel-log.js';
 import { initDos } from './panel-dos.js';
 import { initScan } from './panel-scan.js';
+import { initSettings, openSettingsDialog, showWorkspace } from './settings-dialog.js';
 import './modiagram.js';
 
 // ---- self-test mode (?selftest=1): collect every error from the very start ----
 const SELFTEST = new URLSearchParams(location.search).get('selftest') === '1';
 if (SELFTEST) {
   const errs = [];
-  window.__qctusSelfTestErrors = errs;
+  window.__orbitusSelfTestErrors = errs;
   window.addEventListener('error', (e) => {
     errs.push(`error: ${e.message || (e.target && e.target.src) || 'resource'}${e.filename ? ` (${e.filename}:${e.lineno})` : ''}`);
   }, true);
@@ -97,7 +98,7 @@ function start(meta, st) {
 
   ctx.viewer = new Viewer(document.getElementById('viewer'));
   mark('viewer_created');
-  window.qctus = { state, ctx }; // for debugging from the browser console
+  window.orbitus = { state, ctx }; // for debugging from the browser console
   initHeader();
   initTabs();
   initLeft();
@@ -119,7 +120,7 @@ function start(meta, st) {
       ping();
     } else showConnOverlay(null);
   });
-  addLog('info', `${meta.app ? meta.app.name : 'QuantumChem-TUS'} ${meta.app ? meta.app.version : ''}`);
+  addLog('info', `${meta.app ? meta.app.name : 'OrbiTUS'} ${meta.app ? meta.app.version : ''}`);
 
   // restore
   if (st && st.structure) {
@@ -154,11 +155,13 @@ function initHeader() {
   const openBtn = document.getElementById('btn-open');
   const sampBtn = document.getElementById('btn-samples');
   const wsBtn = document.getElementById('btn-workspace');
+  const setBtn = document.getElementById('btn-settings');
   const menu = document.getElementById('samples-menu');
   const fileIn = document.getElementById('file-input');
   openBtn.textContent = S.openFile;
   sampBtn.textContent = `${S.samples} ▾`;
   wsBtn.textContent = S.openWorkspace;
+  setBtn.textContent = S.settingsButton;
   openBtn.addEventListener('click', () => fileIn.click());
   fileIn.addEventListener('change', () => {
     if (fileIn.files && fileIn.files[0]) loadFile(fileIn.files[0]);
@@ -181,6 +184,9 @@ function initHeader() {
     if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true;
   });
   wsBtn.addEventListener('click', openWorkspace);
+  setBtn.addEventListener('click', () => { openSettingsDialog(); });
+  showWorkspace(state.meta.workspace);
+  initSettings();
   on(['structure', 'estimate', 'settings'], renderMolInfo);
   on(['job'], (st) => {
     const busy = jobRunning();

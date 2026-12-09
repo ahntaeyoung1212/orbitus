@@ -1,6 +1,6 @@
 import time
 
-from quantumchem_tus.jobs import Busy, JobManager
+from orbitus.jobs import Busy, JobManager
 
 
 def _wait(job, timeout=60):

@@ -1,12 +1,12 @@
-# Run the self-test of a built QuantumChem-TUS.exe and fail on a non-zero exit code.
+# Run the self-test of a built OrbiTUS.exe and fail on a non-zero exit code.
 #
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\run_selftest.ps1 `
-#       -Exe dist\QuantumChem-TUS\QuantumChem-TUS.exe -OutDir build\selftest
+#       -Exe dist\OrbiTUS\OrbiTUS.exe -OutDir build\selftest
 #
 # The exe is a windowed (GUI) program: the shell does not wait for it, so it is
 # started with Start-Process -PassThru and waited for with a hard limit. The app
 # writes OutDir\report.json, OutDir\*.png and OutDir\server.log; this script adds
-# OutDir\app.log (a copy of %LOCALAPPDATA%\QuantumChem-TUS\logs\quantumchem-tus.log).
+# OutDir\app.log (a copy of %LOCALAPPDATA%\OrbiTUS\logs\orbitus.log).
 # Exit codes of the app: 0 all steps passed, 1 a step failed, 2 no report in time.
 # PowerShell 5.1 compatible; keep this file ASCII-only (5.1 reads BOM-less files as ANSI).
 [CmdletBinding()]
@@ -22,7 +22,7 @@ $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir | Out-Null }
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 
-$logFile = Join-Path $env:LOCALAPPDATA 'QuantumChem-TUS\logs\quantumchem-tus.log'
+$logFile = Join-Path $env:LOCALAPPDATA 'OrbiTUS\logs\orbitus.log'
 $logStart = 0
 if (Test-Path -LiteralPath $logFile) { $logStart = (Get-Item -LiteralPath $logFile).Length }
 

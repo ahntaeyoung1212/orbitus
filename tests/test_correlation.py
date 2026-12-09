@@ -5,7 +5,7 @@ import pytest
 from pyscf import cc, gto, mp, scf
 
 from conftest import prepare, settings
-from quantumchem_tus.engine import calc, options
+from orbitus.engine import calc, options
 
 
 def _direct_mol(symbols, coords, basis, spin=0):

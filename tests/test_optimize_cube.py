@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from conftest import LECTURE, needs_lecture, prepare, settings
-from quantumchem_tus.engine import calc, orbitals, symmetry, xyzio
-from quantumchem_tus.session import Session
+from orbitus.engine import calc, orbitals, symmetry, xyzio
+from orbitus.session import Session
 
 
 def test_h2o_optimisation_rhf_sto3g(tmp_path):

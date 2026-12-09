@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="qctus-token" content="__QCTUS_TOKEN__">
-<title>QuantumChem-TUS</title>
+<meta name="orbitus-token" content="__ORBITUS_TOKEN__">
+<title>OrbiTUS</title>
+<link rel="icon" type="image/png" href="img/brand.png">
 <link rel="stylesheet" href="css/app.css">
 <script src="vendor/3Dmol-min.js"></script>
 <script type="module" src="js/main.js"></script>
@@ -13,12 +14,7 @@
 <div id="app">
   <header id="header">
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-        <circle cx="16" cy="16" r="5" fill="#06A654"/>
-        <ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="#06A654" stroke-width="2"/>
-        <ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="#06A654" stroke-width="2" transform="rotate(60 16 16)"/>
-        <ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="#06A654" stroke-width="2" transform="rotate(-60 16 16)"/>
-      </svg>
+      <img class="brand-mark" src="img/brand.png" width="30" height="30" alt="" aria-hidden="true">
       <div>
         <div class="brand-name" id="brand-name"></div>
         <div class="brand-sub" id="brand-sub"></div>
@@ -32,6 +28,7 @@
         <div class="menu" id="samples-menu" hidden></div>
       </div>
       <button class="btn btn-ghost" id="btn-workspace"></button>
+      <button class="btn btn-ghost" id="btn-settings" aria-haspopup="dialog"></button>
     </div>
     <input type="file" id="file-input" accept=".xyz,.sdf,.mol,.XYZ,.SDF,.MOL" hidden>
   </header>

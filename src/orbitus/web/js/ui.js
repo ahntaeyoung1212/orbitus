@@ -33,8 +33,10 @@ export function showError(err, context) {
   if (err && !err.code) console.error(err);
 }
 
+let modalCount = 0;
+
 /**
- * Generic modal. opts: {title, body (Node|string), buttons: [{label, kind, value}], size, onClose}
+ * Generic modal. opts: {title, body (Node|string), buttons: [{label, kind, value}], size, className, onClose}
  * Returns {close, el, result: Promise}.
  */
 export function modal(opts) {
@@ -43,12 +45,15 @@ export function modal(opts) {
   const result = new Promise((r) => { resolve = r; });
   const back = h('div', { class: 'modal-back' });
   const closeBtn = h('button', { class: 'btn btn-ghost btn-small', text: S.close });
-  const head = h('div', { class: 'modal-head' }, h('h2', { text: opts.title || '' }), h('div', { class: 'modal-head-tools' }, opts.headTools || null, closeBtn));
+  const titleId = `modal-title-${++modalCount}`;
+  const head = h('div', { class: 'modal-head' }, h('h2', { id: titleId, text: opts.title || '' }), h('div', { class: 'modal-head-tools' }, opts.headTools || null, closeBtn));
   const body = h('div', { class: 'modal-body' });
   if (typeof opts.body === 'string') body.innerHTML = opts.body;
   else if (opts.body) body.append(opts.body);
   const foot = opts.buttons && opts.buttons.length ? h('div', { class: 'modal-foot' }) : null;
-  const box = h('div', { class: `modal modal-${opts.size || 'small'}`, role: 'dialog', 'aria-modal': 'true' }, head, body, foot);
+  const box = h('div', { class: `modal modal-${opts.size || 'small'}${opts.className ? ` ${opts.className}` : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }, head, body, foot);
+  // focus goes back to where it was (e.g. the button that opened the dialog)
+  const returnFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
   back.append(box);
   let closed = false;
   const close = (value) => {
@@ -56,6 +61,9 @@ export function modal(opts) {
     closed = true;
     document.removeEventListener('keydown', onKey, true);
     if (back.parentNode) back.parentNode.removeChild(back);
+    if (returnFocus && returnFocus.isConnected && typeof returnFocus.focus === 'function') {
+      try { returnFocus.focus(); } catch (e) { /* ignore */ }
+    }
     if (opts.onClose) opts.onClose(value);
     resolve(value);
   };

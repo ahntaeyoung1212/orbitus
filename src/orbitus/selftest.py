@@ -31,6 +31,11 @@ class SelfTest:
         os.makedirs(self.dir, exist_ok=True)
         self.workspace = os.path.join(self.dir, "workspace")
         os.makedirs(self.workspace, exist_ok=True)
+        # the settings of the run (never the user's file): the scenario changes the
+        # results folder through the page and back again
+        self.settings_path = os.path.join(self.dir, "settings.json")
+        from .settings import save as save_settings
+        save_settings({"workspace": self.workspace}, self.settings_path)
         self.timeout = float(timeout)
         self.on_finish = on_finish          # called once, from a non-GUI thread
         self.exit_code = None
@@ -39,7 +44,7 @@ class SelfTest:
         self._log_lock = threading.Lock()
         self.log_path = os.path.join(self.dir, "server.log")
         with open(self.log_path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(f"QuantumChem-TUS self-test log, started {self._now()}\n")
+            f.write(f"OrbiTUS self-test log, started {self._now()}\n")
         self._timer = None
 
     @staticmethod

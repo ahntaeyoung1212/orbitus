@@ -1,7 +1,7 @@
 """HTTP server: the web UI (static files) and the JSON API of docs/API.md.
 
 Standard library only (``http.server.ThreadingHTTPServer``), bound to
-127.0.0.1. Every ``/api/`` request needs the header ``X-QCTUS-Token``; the
+127.0.0.1. Every ``/api/`` request needs the header ``X-ORBITUS-Token``; the
 ``Host`` header must be ``127.0.0.1:<port>`` or ``localhost:<port>``.
 """
 
@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import numpy as np
 
 from . import __version__
+from . import settings as settings_mod
 from .engine import options, xyzio
 from .jobs import Busy, JobManager
 from .session import Session, safe_name
@@ -43,8 +44,8 @@ MIME = {
 }
 
 PLACEHOLDER = ("<!DOCTYPE html><html lang=\"ja\"><head><meta charset=\"utf-8\">"
-               "<meta name=\"qctus-token\" content=\"__QCTUS_TOKEN__\"><title>QuantumChem-TUS</title></head>"
-               "<body><p>QuantumChem-TUS: 画面（web/index.html）はまだありません．API は動いています．</p></body></html>")
+               "<meta name=\"orbitus-token\" content=\"__ORBITUS_TOKEN__\"><title>OrbiTUS</title></head>"
+               "<body><p>OrbiTUS: 画面（web/index.html）はまだありません．API は動いています．</p></body></html>")
 
 
 class ApiError(Exception):
@@ -94,10 +95,25 @@ def _versions():
 class App:
     """State shared by the request handlers."""
 
-    def __init__(self, workspace_root=None, port=0, selftest=None):
+    def __init__(self, workspace_root=None, port=0, selftest=None, settings_file=None):
         self.token = secrets.token_urlsafe(24)
-        self.session = Session(workspace_root)
+        # results folder: --workspace / $ORBITUS_WORKSPACE > settings file > ~/OrbiTUS
+        self.settings_file = os.path.abspath(settings_file) if settings_file else settings_mod.settings_path()
+        ws = settings_mod.resolve_workspace(workspace_root, self.settings_file)
+        self.workspace_source = ws["source"]
+        self.workspace_locked = ws["locked"]
+        self.workspace_warning = ws["warning"]
+        self.session = Session(ws["root"])
         self.selftest = selftest
+        self.window = None            # the pywebview window (set by __main__), for the folder dialog
+        self._settings_lock = threading.Lock()
+        self._pick_lock = threading.Lock()
+        if self.workspace_warning:
+            self.log(self.workspace_warning)
+            try:
+                print(f"OrbiTUS: {self.workspace_warning}", file=sys.stderr, flush=True)
+            except Exception:
+                pass
         self.jobs = JobManager(self._on_result, self._on_event if selftest else None)
         self.port = port
         self._meta = None
@@ -124,7 +140,7 @@ class App:
         if self._versions is None:
             self._versions = _versions()
         if self._meta is None:
-            self._meta = {"app": {"name": "QuantumChem-TUS", "version": __version__},
+            self._meta = {"app": {"name": "OrbiTUS", "version": __version__},
                           **options.meta_lists(),
                           "defaults": {"settings": dict(options.DEFAULT_SETTINGS), "symmetrize": True,
                                        "tolerance": options.DEFAULT_TOLERANCE},
@@ -291,7 +307,7 @@ class App:
             pg = s.structure["point_group"]["schoenflies"]
             xyzio.write_xyz(path, s.symbols, s.coords,
                             f"{s.structure['formula']} working geometry ({pg}, standard orientation) "
-                            f"from QuantumChem-TUS, revision {s.revision} (Angstrom)")
+                            f"from OrbiTUS, revision {s.revision} (Angstrom)")
             return path
         if what == "orbital_cube":
             channel = str(body.get("channel") or "restricted")
@@ -446,11 +462,88 @@ class App:
             raise ApiError(404, "no_result", "この構造の SCF の結果がありません．先に SCF 計算を実行してください．")
         return out
 
+    # ----------------------------------------------------------- settings
+
+    def settings_info(self):
+        root = self.session.workspace_root
+        default = settings_mod.default_workspace()
+        return {"workspace": root, "default": default, "is_default": settings_mod.same_path(root, default),
+                "locked": self.workspace_locked, "source": self.workspace_source,
+                "settings_file": self.settings_file, "can_pick": self.window is not None,
+                "warning": self.workspace_warning}
+
+    def set_workspace(self, body):
+        """Change the results folder (``{"path": ...}`` or ``{"reset": true}``) and save it."""
+        if self.workspace_locked:
+            raise ApiError(409, "locked",
+                           "保存先は起動オプション（--workspace または環境変数 ORBITUS_WORKSPACE）で決められているため，"
+                           "この画面では変更できません．")
+        reset = body.get("reset") is True
+        if not reset and not isinstance(body.get("path"), str):
+            raise ApiError(400, "bad_path", "保存先のフォルダ（path）を文字列で指定してください．")
+        with self._settings_lock:
+            if self.jobs.busy():
+                raise ApiError(409, "busy", "計算中は保存先を変更できません．計算が終わるのを待つか，計算を中止してから変更してください．")
+            try:
+                new = settings_mod.validate_folder(settings_mod.default_workspace() if reset else body["path"])
+            except settings_mod.WorkspaceError as e:
+                raise ApiError(400, e.code, e.message, e.detail)
+            data = settings_mod.load(self.settings_file)
+            if reset:
+                data.pop("workspace", None)
+            else:
+                data["workspace"] = new
+            try:
+                settings_mod.save(data, self.settings_file)
+            except OSError as exc:
+                raise ApiError(500, "settings_not_saved",
+                               f"設定を保存できませんでした（{exc.strerror or exc}）．保存先は変わっていません．",
+                               f"{self.settings_file}: {type(exc).__name__}: {exc}")
+            with self.session.lock:
+                self.session.workspace_root = new
+            self.workspace_source = "default" if reset else "settings"
+            self.workspace_warning = None
+        self.log(f"results folder changed to {new}")
+        return self.settings_info()
+
+    def pick_folder(self):
+        """Open the native folder dialog of the window; blocks until it is closed."""
+        window = self.window
+        if window is None:
+            raise ApiError(409, "no_dialog", "この画面ではフォルダを選ぶ画面を開けません．フォルダの場所を入力してください．")
+        if not self._pick_lock.acquire(blocking=False):
+            raise ApiError(409, "dialog_open", "フォルダを選ぶ画面がすでに開いています．")
+        try:
+            start = self.session.workspace_root
+            if not os.path.isdir(start):
+                start = os.path.expanduser("~")
+            try:
+                try:
+                    import webview
+                    folder = int(webview.FileDialog.FOLDER)
+                except Exception:      # pragma: no cover - pywebview < 5 has no FileDialog
+                    folder = 20
+                chosen = window.create_file_dialog(folder, directory=start)
+            except Exception as exc:  # noqa: BLE001
+                self.log(f"folder dialog failed: {type(exc).__name__}: {exc}")
+                raise ApiError(500, "dialog_failed",
+                               "フォルダを選ぶ画面を開けませんでした．フォルダの場所を入力してください．",
+                               f"{type(exc).__name__}: {exc}")
+        finally:
+            self._pick_lock.release()
+        if isinstance(chosen, str):
+            path = chosen
+        elif chosen:
+            path = chosen[0]
+        else:
+            path = None
+        return {"path": str(path) if path else None}
+
     def open_workspace(self):
         s = self.session
         path = s.workspace_dir() if s.structure else s.workspace_root
         os.makedirs(path, exist_ok=True)
-        if os.environ.get("QCTUS_NO_OPEN"):
+        if os.environ.get("ORBITUS_NO_OPEN"):
             return path
         try:
             if sys.platform == "darwin":
@@ -484,7 +577,7 @@ def _decode_png(data):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "QuantumChem-TUS"
+    server_version = "OrbiTUS"
     protocol_version = "HTTP/1.1"
 
     @property
@@ -494,8 +587,8 @@ class Handler(BaseHTTPRequestHandler):
     def address_string(self):  # never a reverse lookup
         return str(self.client_address[0])
 
-    def log_message(self, fmt, *args):  # quiet unless QCTUS_HTTP_LOG is set
-        if os.environ.get("QCTUS_HTTP_LOG"):
+    def log_message(self, fmt, *args):  # quiet unless ORBITUS_HTTP_LOG is set
+        if os.environ.get("ORBITUS_HTTP_LOG"):
             sys.stderr.write("%s - %s\n" % (self.client_address[0], fmt % args))
 
     # ------------------------------------------------------------ output
@@ -527,7 +620,7 @@ class Handler(BaseHTTPRequestHandler):
         return host in (f"127.0.0.1:{port}", f"localhost:{port}")
 
     def _token_ok(self):
-        return secrets.compare_digest(self.headers.get("X-QCTUS-Token", ""), self.app.token)
+        return secrets.compare_digest(self.headers.get("X-ORBITUS-Token", ""), self.app.token)
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -630,6 +723,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(app.clear_scans(self._body()))
         if method == "POST" and parts == ["export"]:
             return self._json({"path": app.export(self._body())})
+        if method == "GET" and parts == ["settings"]:
+            return self._json(app.settings_info())
+        if method == "POST" and parts == ["settings", "workspace"]:
+            return self._json(app.set_workspace(self._body()))
+        if method == "POST" and parts == ["settings", "workspace", "pick"]:
+            self._body()
+            return self._json(app.pick_folder())
         if method == "POST" and parts == ["workspace", "open"]:
             self._body()
             return self._json({"path": app.open_workspace()})
@@ -674,7 +774,7 @@ class Handler(BaseHTTPRequestHandler):
                     html = f.read()
             else:
                 html = PLACEHOLDER
-            html = html.replace("__QCTUS_TOKEN__", self.app.token)
+            html = html.replace("__ORBITUS_TOKEN__", self.app.token)
             return self._send(200, html.encode("utf-8"), MIME[".html"])
         if not os.path.isfile(full):
             return self._error(404, "not_found", "ファイルがありません．")
@@ -700,17 +800,21 @@ class Server(ThreadingHTTPServer):
         self.server_port = self.server_address[1]
 
 
-def make_server(port=0, workspace=None, selftest=None):
-    """Bind 127.0.0.1:port (0 = free port). Returns the server; ``server.app`` holds the state."""
+def make_server(port=0, workspace=None, selftest=None, settings_file=None):
+    """Bind 127.0.0.1:port (0 = free port). Returns the server; ``server.app`` holds the state.
+
+    ``workspace`` is an override for this run (like ``--workspace``); without it the
+    folder comes from ``$ORBITUS_WORKSPACE``, the settings file or the default.
+    """
     httpd = Server(("127.0.0.1", int(port)), Handler)
-    httpd.app = App(workspace, httpd.server_address[1], selftest)  # type: ignore[attr-defined]
+    httpd.app = App(workspace, httpd.server_address[1], selftest, settings_file)  # type: ignore[attr-defined]
     return httpd
 
 
-def serve_in_thread(port=0, workspace=None, selftest=None):
-    httpd = make_server(port, workspace, selftest)
+def serve_in_thread(port=0, workspace=None, selftest=None, settings_file=None):
+    httpd = make_server(port, workspace, selftest, settings_file)
     t = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True,
-                         name="qctus-http")
+                         name="orbitus-http")
     t.start()
     return httpd, t
 
@@ -720,9 +824,9 @@ def url_of(httpd):
 
 
 def shutdown(httpd):
-    if getattr(httpd, "_qctus_closed", False):
+    if getattr(httpd, "_orbitus_closed", False):
         return
-    httpd._qctus_closed = True
+    httpd._orbitus_closed = True
     try:
         httpd.app.jobs.cancel_all()
     except Exception:

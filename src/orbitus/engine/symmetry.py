@@ -1,6 +1,6 @@
 """Point groups, standard orientation, symmetrisation and irrep labels.
 
-This is the ONLY module of QuantumChem-TUS that imports CrystOD (0.5.x from
+This is the ONLY module of OrbiTUS that imports CrystOD (0.5.x from
 PyPI). It uses CrystOD's public API (``crystod.mol.get_symmetry``,
 ``get_permutation_matrices``, ``SCHOENFLIES_TO_HM``) and a few private helpers
 (``molecular_salc._table_operations_cartesian``, ``_match_operations``,

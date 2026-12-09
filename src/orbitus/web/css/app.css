@@ -1,4 +1,4 @@
-/* QuantumChem-TUS: light, calm, projector-friendly. No nesting, no :has(). */
+/* OrbiTUS: light, calm, projector-friendly. No nesting, no :has(). */
 :root {
   --accent: #06A654;
   --accent-dark: #04813F;
@@ -408,6 +408,16 @@ table.data tr.imag td { color: var(--danger); }
 .modal { background: #fff; border-radius: 12px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.3); max-width: 92vw; max-height: 92vh; display: flex; flex-direction: column; }
 .modal-small { width: 480px; }
 .modal-large { width: 92vw; height: 90vh; }
+.modal-medium { width: 640px; }
+/* settings dialog */
+.settings-dialog .note-p { font-size: 13.5px; color: var(--ink-2); }
+.settings-dialog .note { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; word-break: break-all; }
+.ws-row { display: flex; gap: 8px; align-items: center; }
+.ws-row .ws-path { flex: 1 1 auto; min-width: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+.ws-row .ws-path:disabled { background: var(--accent-softer); color: var(--ink-2); }
+.ws-row .btn { flex: 0 0 auto; height: 34px; }
+.ws-locked { margin: 6px 0 10px; padding: 8px 10px; border-radius: 6px; background: var(--accent-softer); color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.form-error { margin: 6px 0 10px; padding: 8px 10px; border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-size: 13.5px; line-height: 1.5; word-break: break-all; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line-soft); }
 .modal-head h2 { margin: 0; font-size: 18px; }
 .modal-body { padding: 16px 18px; overflow: auto; flex: 1 1 auto; }

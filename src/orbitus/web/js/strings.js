@@ -2,13 +2,14 @@
 // To add English later, add a second dictionary with the same keys and switch `current`.
 
 const ja = {
-  appName: 'QuantumChem-TUS',
+  appName: 'OrbiTUS',
   appSub: 'マテリアル計算科学',
 
   // header
   openFile: 'ファイルを開く',
   samples: 'サンプル分子',
   openWorkspace: '結果フォルダを開く',
+  settingsButton: '設定',
   noMolecule: '分子が読み込まれていません',
   atomsCount: '原子 {n} 個',
   electronsCount: '電子 {n} 個',
@@ -313,6 +314,24 @@ const ja = {
   modShowLast: '前回のダイアグラムを表示',
   modSaveHtml: 'HTML を保存',
   modNeedBoth: '左と右の両方を入力するか，「自動」を選んでください．',
+
+  // settings dialog (results folder)
+  settingsDialogTitle: '設定',
+  wsLabel: '結果の保存先',
+  wsExplain: '計算の結果は，このフォルダの中に分子ごとのフォルダを作って保存します．',
+  wsKeepOld: '保存先を変えても，これまでの結果は元のフォルダに残ります（移動も削除もしません）．変更はすぐに有効になり，次に起動したときも使われます．',
+  wsPick: 'フォルダを選ぶ…',
+  wsPicking: '選んでいます…',
+  wsApply: '変更する',
+  wsReset: '既定に戻す',
+  wsIsDefault: 'いまは既定のフォルダです．',
+  wsDefaultIs: '既定のフォルダ: {path}',
+  wsLocked: 'この保存先は起動オプション（--workspace または環境変数 ORBITUS_WORKSPACE）で決められているため，ここでは変更できません．',
+  wsSettingsFile: '設定ファイル: {path}',
+  wsPathPlaceholder: 'フォルダの場所（例: {example}）',
+  wsChanged: '結果の保存先を変更しました．',
+  wsChangedLog: '結果の保存先を変更しました: {path}',
+  wsCurrentTitle: '保存先: {path}',
 
   // self-test
   selfTestRunning: '自己診断を実行中… {step}',

@@ -1,4 +1,4 @@
-"""Frozen entry point of QuantumChem-TUS (used by packaging/quantumchem-tus.spec).
+"""Frozen entry point of OrbiTUS (used by packaging/orbitus.spec).
 
 Order matters:
 
@@ -16,7 +16,7 @@ Order matters:
    LaunchServices (double-click / `open`) that lookup blocked for ~35 s on the
    build Mac (measured with the freezing probe, 2026-12-06), i.e. the window
    appeared only after 35 s. Starting the same binary from a terminal: 0.000 s.
-   The proper fix belongs in quantumchem_tus/server.py (override server_bind in
+   The proper fix belongs in orbitus/server.py (override server_bind in
    its Server class); this patch is a safety net and is harmless once that
    exists.
 4. Run the application.
@@ -28,7 +28,7 @@ import sys
 # processes re-execute this file too). Unset, OpenBLAS starts one thread per core
 # (32 on the build Mac) that spin on the app's small matrices: benzene B3LYP/6-31G(d)
 # 3.99 s wall / 96.8 s sys unset vs 2.11 s / 6.6 s with 4 threads (measured
-# 2026-12-09; details in quantumchem_tus/__init__.py, which sets the same value).
+# 2026-12-09; details in orbitus/__init__.py, which sets the same value).
 # setdefault: a user's own OPENBLAS_NUM_THREADS wins.
 if sys.platform == "darwin":
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
@@ -42,14 +42,14 @@ def _fix_streams():
     if not is_worker:
         if sys.platform == "win32":
             base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-            logdir = os.path.join(base, "QuantumChem-TUS", "logs")
+            logdir = os.path.join(base, "OrbiTUS", "logs")
         elif sys.platform == "darwin":
-            logdir = os.path.expanduser("~/Library/Logs/QuantumChem-TUS")
+            logdir = os.path.expanduser("~/Library/Logs/OrbiTUS")
         else:
-            logdir = os.path.expanduser("~/.cache/QuantumChem-TUS")
+            logdir = os.path.expanduser("~/.cache/OrbiTUS")
         try:
             os.makedirs(logdir, exist_ok=True)
-            stream = open(os.path.join(logdir, "quantumchem-tus.log"), "a", encoding="utf-8", buffering=1)
+            stream = open(os.path.join(logdir, "orbitus.log"), "a", encoding="utf-8", buffering=1)
         except OSError:
             stream = None
     if stream is None:
@@ -78,5 +78,5 @@ if __name__ == "__main__":
     import multiprocessing
     multiprocessing.freeze_support()
     _skip_reverse_dns_in_http_server()
-    from quantumchem_tus.__main__ import main
+    from orbitus.__main__ import main
     sys.exit(main())

@@ -27,7 +27,7 @@ const DEFAULT_Q = qmul(qmul(qaxis([0, 1, 0], -24), qaxis([1, 0, 0], 12)), [-0.5,
 /** MDL molfile (V2000) text with the backend's bonds, so 3Dmol does not guess bonds. */
 function toMolfile(atoms, bonds, name) {
   const p3 = (n) => String(n).padStart(3);
-  const lines = [String(name || 'molecule').slice(0, 70), '  QCTUS', ''];
+  const lines = [String(name || 'molecule').slice(0, 70), '  ORBITUS', ''];
   lines.push(`${p3(atoms.length)}${p3(bonds.length)}  0  0  0  0  0  0  0  0999 V2000`);
   for (const a of atoms) {
     const c = [a.x, a.y, a.z].map((v) => Number(v).toFixed(4).padStart(10)).join('');

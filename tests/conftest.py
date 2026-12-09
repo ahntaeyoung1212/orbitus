@@ -7,16 +7,16 @@ import urllib.request
 import numpy as np
 import pytest
 
-from quantumchem_tus.engine import options, symmetry, xyzio
+from orbitus.engine import options, symmetry, xyzio
 
 def _lecture_dir():
     """Folder with the lecture scripts and structures (optional).
 
     The comparison tests against the lecture material run only where that
-    folder exists: set QCTUS_LECTURE_DIR, or put the path on the first line of
+    folder exists: set ORBITUS_LECTURE_DIR, or put the path on the first line of
     tests/.lecture_dir (not tracked by git).
     """
-    path = os.environ.get("QCTUS_LECTURE_DIR", "").strip()
+    path = os.environ.get("ORBITUS_LECTURE_DIR", "").strip()
     if not path:
         note = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".lecture_dir")
         if os.path.isfile(note):
@@ -26,6 +26,39 @@ def _lecture_dir():
 
 
 LECTURE = _lecture_dir()
+
+
+# ------------------------------------------------------------- settings
+# No test may read or write the user's real settings file (or the folder it names):
+# ORBITUS_SETTINGS points at a temporary file for the whole session (module-scoped
+# servers start before function fixtures) and at a fresh file for every test.
+
+@pytest.fixture(scope="session", autouse=True)
+def _session_settings_file(tmp_path_factory):
+    old = os.environ.get("ORBITUS_SETTINGS")
+    os.environ["ORBITUS_SETTINGS"] = str(tmp_path_factory.mktemp("settings") / "settings.json")
+    yield
+    if old is None:
+        os.environ.pop("ORBITUS_SETTINGS", None)
+    else:
+        os.environ["ORBITUS_SETTINGS"] = old
+
+
+from orbitus import settings as _settings_mod  # noqa: E402
+
+REAL_DEFAULT_WORKSPACE = _settings_mod.default_workspace
+
+
+@pytest.fixture(autouse=True)
+def settings_file(tmp_path, monkeypatch):
+    """A fresh settings file per test; the default folder (~/OrbiTUS) is replaced by a
+    temporary one, so that a reset cannot create or touch the user's folder."""
+    path = tmp_path / "orbitus-settings" / "settings.json"
+    monkeypatch.setenv("ORBITUS_SETTINGS", str(path))
+    monkeypatch.delenv("ORBITUS_WORKSPACE", raising=False)
+    default = str(tmp_path / "default-OrbiTUS")
+    monkeypatch.setattr(_settings_mod, "default_workspace", lambda: default)
+    return path
 needs_lecture = pytest.mark.skipif(not (LECTURE and os.path.isdir(LECTURE)), reason="lecture folder not available")
 
 
@@ -67,7 +100,7 @@ class Client:
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.base + path, data=data, method=method)
         if token:
-            req.add_header("X-QCTUS-Token", self.token)
+            req.add_header("X-ORBITUS-Token", self.token)
         if data is not None:
             req.add_header("Content-Type", "application/json")
         for k, v in (headers or {}).items():
@@ -111,9 +144,9 @@ class Client:
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
-    from quantumchem_tus import server as srv
+    from orbitus import server as srv
     ws = tmp_path_factory.mktemp("workspace")
-    os.environ["QCTUS_NO_OPEN"] = "1"
+    os.environ["ORBITUS_NO_OPEN"] = "1"
     httpd, _ = srv.serve_in_thread(0, str(ws))
     base = srv.url_of(httpd).rstrip("/")
     client = Client(base, httpd.app.token)

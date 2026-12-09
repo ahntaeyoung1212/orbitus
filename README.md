@@ -1,4 +1,6 @@
-# QuantumChem-TUS
+# OrbiTUS
+
+<img src="packaging/icon.png" width="128" alt="OrbiTUS のアイコン">
 
 PySCF と CrystOD を，コマンドラインを使わずに操作するための教育用アプリケーションです．
 東京理科大学 先進工学部 マテリアル創成工学科の講義「マテリアル計算科学」で，
@@ -19,18 +21,18 @@ XYZ ファイルを読み込み，分子を 3D で見ながら，次の計算を
 
 ## ダウンロードとインストール
 
-配布用のファイルは [Releases](https://github.com/ahntaeyoung1212/quantumchem-tus/releases) にあります．
+配布用のファイルは [Releases](https://github.com/ahntaeyoung1212/orbitus/releases) にあります．
 
 | OS | ファイル | 動作環境 |
 |---|---|---|
-| macOS | `QuantumChem-TUS-0.2.0-macOS-arm64.dmg` | Apple シリコン (M1 以降) の Mac，macOS 12.3 (Monterey) 以降 |
-| Windows | `QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe` | Windows 10 (バージョン 1809 以降) または Windows 11，64 ビット (x64) |
+| macOS | `OrbiTUS-0.2.2-macOS-arm64.dmg` | Apple シリコン (M1 以降) の Mac，macOS 12.3 (Monterey) 以降 |
+| Windows | `OrbiTUS-0.2.2-Windows-x64-Setup.exe` | Windows 10 (バージョン 1809 以降) または Windows 11，64 ビット (x64) |
 
-Python や PySCF を別に入れる必要はありません．計算結果は，ホームフォルダの中の `QuantumChem-TUS` フォルダに保存されます．
+Python や PySCF を別に入れる必要はありません．計算結果は，最初はホームフォルダの中の `OrbiTUS` フォルダに保存されます (保存先はアプリの「設定」で変えられます．「結果の保存先」を参照)．
 
 ### macOS
 
-1. `.dmg` を開き，QuantumChem-TUS を Applications フォルダへドラッグします．
+1. `.dmg` を開き，OrbiTUS を Applications フォルダへドラッグします．
 2. 初めて起動するときだけ，次の操作が必要です．このアプリは Apple の公証 (notarization) を受けていないので，ダブルクリックしただけでは警告が出て開きません．
    - macOS 15 (Sequoia) 以降: 警告を閉じ，システム設定 → プライバシーとセキュリティ を開き，セキュリティの項目にある「このまま開く」を押します．
    - macOS 12〜14: control キーを押しながらアプリをクリックし，メニューの「開く」を選びます．
@@ -39,30 +41,37 @@ Python や PySCF を別に入れる必要はありません．計算結果は，
 
 ### Windows
 
-1. `QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe` をダブルクリックします．管理者の権限は要りません (自分のユーザーのフォルダにインストールされます)．
+1. `OrbiTUS-0.2.2-Windows-x64-Setup.exe` をダブルクリックします．管理者の権限は要りません (自分のユーザーのフォルダにインストールされます)．
 2. インストーラーにコード署名がないので，Windows の保護の画面 (SmartScreen) が出ます．「詳細情報」を押し，ファイル名を確かめてから「実行」を押します．
-3. スタートメニューの QuantumChem-TUS から起動します．
+3. スタートメニューの OrbiTUS から起動します．
 
 - 画面の表示には「Microsoft Edge WebView2 ランタイム」を使います．Windows 11 には初めから入っています．Windows 10 で「見つからない」という案内が出たときは，案内に従って Microsoft のページからインストールしてください．
-- インストーラーを実行できない PC では，`QuantumChem-TUS-0.2.0-Windows-x64.zip` を使えます．zip を右クリックしてプロパティを開き，「許可する」にチェックを入れてから展開し，中の `QuantumChem-TUS.exe` を実行します．
-- アンインストールは，設定 → アプリ から行います．計算結果のフォルダは残ります．
+- インストーラーを実行できない PC では，`OrbiTUS-0.2.2-Windows-x64.zip` を使えます．zip を右クリックしてプロパティを開き，「許可する」にチェックを入れてから展開し，中の `OrbiTUS.exe` を実行します．
+- アンインストールは，設定 → アプリ から行います．保存先の設定 (`%LOCALAPPDATA%\OrbiTUS\settings.json`) は消えますが，計算結果のフォルダは残ります．新しい版を上書きでインストールしたときは，設定も残ります．
+
+### QuantumChem-TUS を使っていた人へ
+
+このアプリは，0.2.0 までは QuantumChem-TUS という名前でした．0.2.1 から OrbiTUS に変わりました．
+
+- macOS: アプリケーションフォルダの古い `QuantumChem-TUS.app` は自動では消えないので，手でゴミ箱へ移動してください．計算結果の保存先は `~/OrbiTUS` に変わりました．これまでの `~/QuantumChem-TUS` フォルダはそのまま残り，アプリが動かしたり消したりすることはありません．
+- Windows: OrbiTUS のインストーラーが，インストールされている QuantumChem-TUS を自動で削除してから OrbiTUS を入れます．計算結果のフォルダ (`%USERPROFILE%\QuantumChem-TUS`) はそのまま残ります．新しい結果は `%USERPROFILE%\OrbiTUS` に保存されます．
 
 ### ダウンロードしたファイルの確認
 
 Releases のページに，各ファイルの SHA-256 を載せています．手元のファイルの値は次のコマンドで求められます．
 
 ```bash
-shasum -a 256 QuantumChem-TUS-0.2.0-macOS-arm64.dmg
+shasum -a 256 OrbiTUS-0.2.2-macOS-arm64.dmg
 ```
 
 ```powershell
-Get-FileHash QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe
+Get-FileHash OrbiTUS-0.2.2-Windows-x64-Setup.exe
 ```
 
 ## ソースから動かす
 
 ```bash
-.venv/bin/python -m quantumchem_tus
+.venv/bin/python -m orbitus
 ```
 
 | オプション | 意味 |
@@ -70,7 +79,8 @@ Get-FileHash QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe
 | (なし) | アプリのウィンドウを開く． |
 | `--browser` | ウィンドウの代わりに既定のブラウザで開く． |
 | `--no-window --port 8941` | 画面を開かずにサーバーだけ動かす (開発・テスト用)． |
-| `--workspace フォルダ` | 結果の保存先を変える． |
+| `--workspace フォルダ` | この起動のあいだだけ結果の保存先を決める (画面の「設定」では変えられなくなる)． |
+| `--settings ファイル` | 設定ファイルの場所を変える (開発・テスト用)． |
 | `--self-test フォルダ` | 自己診断を行う (後述)． |
 
 ## 使い方
@@ -79,6 +89,7 @@ Get-FileHash QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe
 2. 左の「計算設定」で理論 (平均場: HF / DFT，電子相関: MP2 / CCSD / CCSD(T))，基底関数，電荷，スピン 2S を選ぶ．スピンは授業のスクリプトと同じく 2S = Nα − Nβ (不対電子の数) で指定する．
 3. ①〜⑤ のボタンを押す．計算中は経過と「中止」ボタンが表示される．⑤ は原子 2 個の分子でだけ使える．
 4. 右の「エネルギー準位」「状態密度」「振動準位」「走査」「構造」「ログ」のタブで結果を見る．準位をクリックすると，中央の 3D 表示に波動関数や振動が出る．
+5. 右上の「結果フォルダを開く」で保存したファイルのフォルダを開き，「設定」で結果の保存先を変える．
 
 「状態密度」タブでは，分解のしかた (軌道別，元素別，元素 × 軌道)，射影の方法 (Löwdin / Mulliken)，ガウス関数の幅 σ，エネルギーの原点 (絶対値 / HOMO を 0) を選べます．「結合の解析」で元素の組 (C–H など) を選ぶと，COOP と −COHP の曲線が出ます．
 「走査」タブでは，曲線の点をクリックするとその結合長の分子が 3D で表示され，最低点のまわりの当てはめから平衡結合長，力の定数，調和振動数の目安が出ます．曲線は 8 本まで重ねられます．
@@ -87,7 +98,16 @@ Get-FileHash QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe
 
 ## 結果の保存先
 
-結果は `~/QuantumChem-TUS/<分子の名前>/` に保存されます．「結果フォルダを開く」で Finder に表示できます．
+結果は，保存先のフォルダの中に分子ごとのフォルダを作って保存されます．最初の保存先は `~/OrbiTUS` (Windows では `%USERPROFILE%\OrbiTUS`) で，結果は `~/OrbiTUS/<分子の名前>/` に入ります．「結果フォルダを開く」で Finder (Windows ではエクスプローラー) に表示できます．
+
+保存先は，画面の右上の「設定」で変えられます．フォルダの場所を入力するか，「フォルダを選ぶ…」で選んでから「変更する」を押します．「既定に戻す」で `~/OrbiTUS` に戻ります．
+
+- 変更はすぐに有効になり，次に起動したときも同じフォルダが使われます．選んだフォルダの中に，そのまま分子ごとのフォルダができます (`OrbiTUS` というフォルダは足されません)．
+- 保存先を変えても，それまでの結果は元のフォルダに残ります．アプリが移動したり消したりすることはありません．
+- 計算中は変更できません．フォルダの名前に空白や日本語が入っていてもかまいません．
+- 起動したときに保存先のフォルダが使えないとき (USB メモリを外した，など) は，その回だけ既定のフォルダに保存し，そのことを画面に表示します．設定はそのまま残るので，フォルダが使えるようになれば次の起動から元に戻ります．
+- 設定は，macOS では `~/Library/Application Support/OrbiTUS/settings.json`，Windows では `%LOCALAPPDATA%\OrbiTUS\settings.json` に保存されます．Windows のアンインストーラーはこの設定ファイルを消しますが，結果のフォルダは消しません．
+- 起動オプション `--workspace` (または環境変数 `ORBITUS_WORKSPACE`) で保存先を指定したときは，そちらが優先され，「設定」では変えられません．
 
 | ファイル | 内容 |
 |---|---|
@@ -151,10 +171,11 @@ Get-FileHash QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe
 計算エンジン (Python) と画面 (HTML / JavaScript) を，このコンピューターの中だけの HTTP 通信 (127.0.0.1) でつないでいます．ウィンドウは pywebview で，macOS では WKWebView，Windows では WebView2 を使います．
 
 ```
-src/quantumchem_tus/
+src/orbitus/
   __main__.py   起動 (ウィンドウ / ブラウザ / サーバーだけ / 自己診断)
   server.py     HTTP サーバー (標準ライブラリだけ)．API は docs/API.md
   session.py    読み込んだ構造と結果
+  settings.py   設定ファイル (結果の保存先) の読み書き
   jobs.py       計算を別プロセスで実行する (1 度に 1 つ，中止できる)
   winsupport.py Windows だけの起動時の確認 (WebView2 ランタイムなど)
   engine/       計算エンジン (サーバーなしでも import して使える)
@@ -168,6 +189,7 @@ src/quantumchem_tus/
   web/          画面 (ビルド不要の HTML / CSS / JavaScript，3Dmol.js を同梱)
   data/examples/ サンプル分子
 packaging/      配布用にまとめるための設定 (PyInstaller，ディスクイメージ，Windows のインストーラー)
+  make_icon.py          アイコン (icon.png，icon.icns，icon.ico) と画面の見出しの画像 (web/img/brand.png) を作る
 .github/workflows/  Windows 版のテストとビルド (GitHub Actions)
 tests/          pytest
 ```
@@ -191,33 +213,36 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest -q
 ```
 
-点群，分子軌道のラベル，振動の既約表現と選択則，構造緩和，cube の規格化，電子相関のエネルギー，状態密度の和の規則，結合長の走査，HTTP API を，H2O，NH3，CH4，C6H6，CO2，O2 などで確かめます (181 件，約 1 分)．Windows 用の処理とスレッド数の設定のテストも含みます．
+点群，分子軌道のラベル，振動の既約表現と選択則，構造緩和，cube の規格化，電子相関のエネルギー，状態密度の和の規則，結合長の走査，HTTP API を，H2O，NH3，CH4，C6H6，CO2，O2 などで確かめます (210 件，約 1 分 20 秒)．Windows 用の処理とスレッド数の設定のテストも含みます．
 
-授業資料との比較のテストは，環境変数 `QCTUS_LECTURE_DIR` に授業資料のフォルダを指定したとき (または，その場所を `tests/.lecture_dir` の 1 行目に書いたとき) だけ行います．
+授業資料との比較のテストは，環境変数 `ORBITUS_LECTURE_DIR` に授業資料のフォルダを指定したとき (または，その場所を `tests/.lecture_dir` の 1 行目に書いたとき) だけ行います．
 
 ### 自己診断
 
-実際のウィンドウの中で，アプリが自分で一連の操作 (読み込み → ① → 軌道表示 → ② → ③ → 振動の再生 → ④ → MP2 → 状態密度 → ⑤ など，14 段階) を行い，結果と画面の画像をフォルダに書き出して終了します．新しい OS や Windows で動作を確かめるときに使います．
+実際のウィンドウの中で，アプリが自分で一連の操作 (読み込み → ① → 軌道表示 → ② → ③ → 振動の再生 → ④ → MP2 → 状態密度 → ⑤ → 保存先の変更 など，15 段階) を行い，結果と画面の画像をフォルダに書き出して終了します．新しい OS や Windows で動作を確かめるときに使います．
 
 ```bash
-.venv/bin/python -m quantumchem_tus --self-test ~/Desktop/qctus-selftest
+.venv/bin/python -m orbitus --self-test ~/Desktop/orbitus-selftest
 ```
 
 アプリにまとめた版でも同じです．
 
 ```bash
-dist/QuantumChem-TUS.app/Contents/MacOS/QuantumChem-TUS --self-test ~/Desktop/qctus-selftest
+dist/OrbiTUS.app/Contents/MacOS/OrbiTUS --self-test ~/Desktop/orbitus-selftest
 ```
 
 `report.json` の `ok` が `true` なら合格です．終了コードは，合格が 0，不合格が 1，時間切れが 2 です．
+自己診断は，指定したフォルダの中の `settings.json` と `workspace` フォルダだけを使います．ふだんの設定ファイルと結果のフォルダには触れません．
 
 ## Windows への対応
 
 同じコードが Windows でも動きます．GitHub Actions の Windows 機 (windows-latest，x64) で，次のことを確かめています．
 
 - `pytest` がすべて通る (授業資料との比較だけは，資料がないので行いません)．
-- PyInstaller でまとめた `QuantumChem-TUS.exe` の自己診断 (14 段階) が，日本語と空白を含むフォルダで通る．
+- PyInstaller でまとめた `OrbiTUS.exe` の自己診断 (15 段階) が，日本語と空白を含むフォルダで通る．
 - インストーラーで入れた版でも自己診断が通り，アンインストールできる．
+- 上書きでインストールすると保存先の設定が残る．アンインストールすると設定は消え，計算結果のフォルダは残る．
+- QuantumChem-TUS 0.2.0 が入っている状態で OrbiTUS のインストーラーを実行すると，古い版が削除されて OrbiTUS に置き換わる．
 
 自己診断の数値 (H2O の全エネルギー，MP2 の相関エネルギー，振動数，H2 の走査) は，macOS 版と表示の桁まで一致します．
 ただし，確かめたのは GitHub の Windows 機の上だけです．学生の Windows 10 / 11 の PC では，まだ動かしていません．
@@ -227,7 +252,7 @@ Windows では次の点が macOS と異なります．
 - アプリと計算用のプロセスは，Python の UTF-8 モードで動きます (CrystOD が分子軌道ダイアグラムの HTML を書き出すとき，日本語 Windows の既定の文字コードでは失敗するため)．
 - 起動するときに，WebView2 ランタイムと .NET Framework 4.7.2 以降があるかを調べ，ないときは案内を表示します．
 - ウィンドウの大きさを画面に合わせます (1366 × 768 の画面など)．
-- ログは `%LOCALAPPDATA%\QuantumChem-TUS\logs` に書きます．
+- ログは `%LOCALAPPDATA%\OrbiTUS\logs` に書きます．
 - PySCF 2.15.0 には Windows 用の wheel (win_amd64) があるので，WSL は要りません．
 
 ## 配布用のファイルの作り方
@@ -242,7 +267,7 @@ packaging/build_macos.sh
 packaging/build_dmg.sh
 ```
 
-1 つ目で `dist/QuantumChem-TUS.app` (約 100 秒，約 246 MB) が，2 つ目で `dist/QuantumChem-TUS-<版>-macOS-arm64.dmg` (約 50 秒，約 90 MB) と，その SHA-256 を書いたファイルができます．
+1 つ目で `dist/OrbiTUS.app` (約 100 秒，約 246 MB) が，2 つ目で `dist/OrbiTUS-<版>-macOS-arm64.dmg` (約 50 秒，約 90 MB) と，その SHA-256 を書いたファイルができます．
 
 `build_macos.sh` は，まとめたアプリの中のすべての実行ファイルについて，必要な macOS の版 (12.3 以下であること) と arm64 であることを調べ，合わなければ失敗します．
 numpy，scipy，orjson は，何も指定せずに入れると新しい macOS 専用の wheel になるので，古い macOS でも動く wheel に入れ替えてからビルドします．
@@ -259,7 +284,7 @@ Windows の PC (x64) に Python 3.12 と Inno Setup 6.3 以降を入れて，次
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1 -SelfTest
 ```
 
-`dist\` に，インストーラー (`QuantumChem-TUS-<版>-Windows-x64-Setup.exe`)，zip，SHA-256 の一覧 (`SHA256SUMS-Windows-x64.txt`) ができます．使うパッケージの版は `packaging/requirements-windows.txt` で固定しています (macOS で確かめた版と同じです)．
+`dist\` に，インストーラー (`OrbiTUS-<版>-Windows-x64-Setup.exe`)，zip，SHA-256 の一覧 (`SHA256SUMS-Windows-x64.txt`) ができます．使うパッケージの版は `packaging/requirements-windows.txt` で固定しています (macOS で確かめた版と同じです)．
 
 Windows の PC がなくても，GitHub Actions の「Build Windows」(`.github/workflows/build-windows.yml`) を手動で実行すれば，テスト，ビルド，自己診断，インストールの確認までを行い，できたファイルを Artifacts に置きます．
 
@@ -275,5 +300,5 @@ MIT License ([LICENSE](LICENSE))．次のソフトウェアを使っています
 - [PySCF](https://pyscf.org/) (Apache-2.0)
 - [geomeTRIC](https://github.com/leeping/geomeTRIC) (BSD-3-Clause)
 - [CrystOD](https://pypi.org/project/CrystOD/) (MIT)
-- [3Dmol.js](https://3dmol.csb.pitt.edu/) (BSD-3-Clause，`src/quantumchem_tus/web/vendor/` に同梱)
+- [3Dmol.js](https://3dmol.csb.pitt.edu/) (BSD-3-Clause，`src/orbitus/web/vendor/` に同梱)
 - [pywebview](https://pywebview.flowrl.com/) (BSD-3-Clause)

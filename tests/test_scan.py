@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from conftest import prepare, settings
-from quantumchem_tus.engine import calc
+from orbitus.engine import calc
 
 
 @pytest.fixture(scope="module")

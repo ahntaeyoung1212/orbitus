@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from conftest import LECTURE, needs_lecture, prepare, settings
-from quantumchem_tus.engine import calc, dos
+from orbitus.engine import calc, dos
 
 H = calc.HARTREE_TO_EV
 

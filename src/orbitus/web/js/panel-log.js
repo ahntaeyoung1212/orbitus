@@ -29,7 +29,7 @@ export function initLog() {
 function renderVersions(st) {
   const m = st.meta;
   if (!m) return;
-  const parts = [`<span><b>${esc(m.app ? m.app.name : 'QuantumChem-TUS')}</b> ${esc(m.app ? m.app.version : '')}</span>`];
+  const parts = [`<span><b>${esc(m.app ? m.app.name : 'OrbiTUS')}</b> ${esc(m.app ? m.app.version : '')}</span>`];
   for (const k of Object.keys(m.versions || {})) parts.push(`<span>${esc(k)} ${esc(m.versions[k])}</span>`);
   el.versions.innerHTML = `${esc(S.versions)}: ${parts.join('')}`;
 }

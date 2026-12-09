@@ -81,11 +81,11 @@ def missing_runtime(read=None):
     rel = netfx_release(read)
     # an unreadable value does not block the start (pywebview would then report the problem)
     if rel is not None and rel < NETFX_MIN_RELEASE:
-        return ("QuantumChem-TUS の画面を表示するには .NET Framework 4.7.2 以降が必要です．\n"
+        return ("OrbiTUS の画面を表示するには .NET Framework 4.7.2 以降が必要です．\n"
                 "Windows Update を実行するか，Microsoft のサイトから .NET Framework 4.8 を"
                 "インストールしてから，もう一度起動してください．", NETFX_DOWNLOAD_URL)
     if webview2_version(read) is None:
-        return ("QuantumChem-TUS の画面を表示するには「Microsoft Edge WebView2 ランタイム」が必要ですが，"
+        return ("OrbiTUS の画面を表示するには「Microsoft Edge WebView2 ランタイム」が必要ですが，"
                 "このパソコンには見つかりませんでした．\n"
                 "Microsoft のサイトから「Evergreen ブートストラップ」をダウンロードしてインストールし，"
                 "もう一度起動してください．\n\n"
@@ -98,7 +98,7 @@ def show_missing_runtime(message, url):
     import ctypes
     MB_YESNO, MB_ICONWARNING, IDYES = 0x04, 0x30, 6
     try:
-        answer = ctypes.windll.user32.MessageBoxW(None, f"{message}\n\n{url}", "QuantumChem-TUS",
+        answer = ctypes.windll.user32.MessageBoxW(None, f"{message}\n\n{url}", "OrbiTUS",
                                                   MB_YESNO | MB_ICONWARNING)
     except Exception:
         return
@@ -155,4 +155,4 @@ def storage_path():
     %TEMP% folder on every start that pywebview never removes."""
     import os
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(base, "QuantumChem-TUS", "WebView2")
+    return os.path.join(base, "OrbiTUS", "WebView2")

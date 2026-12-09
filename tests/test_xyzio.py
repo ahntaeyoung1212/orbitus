@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from conftest import LECTURE, needs_lecture
-from quantumchem_tus.engine import options, xyzio
+from orbitus.engine import options, xyzio
 
 
 def test_xyz_basic_and_extra_columns():

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from conftest import LECTURE, needs_lecture, prepare, settings
-from quantumchem_tus.engine import calc, symmetry, xyzio
+from orbitus.engine import calc, symmetry, xyzio
 
 
 def run(name, **kw):
