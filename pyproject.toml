@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quantumchem-tus"
+version = "0.2.0"
+description = "GUI application for PySCF and CrystOD: structure, molecular orbitals and vibrations of molecules (for the course マテリアル計算科学 at Tokyo University of Science)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    # 2.15.0 is the first release with a native Windows wheel, and the last one
+    # (as of 2026-12) that also ships a macOS arm64 wheel: 2.15.1 has none.
+    "pyscf==2.15.0",
+    "geometric>=1.1",
+    # The symmetry adapter (engine/symmetry.py) uses a few private helpers of
+    # CrystOD 0.5.x; keep the upper bound until CrystOD offers a public API.
+    "CrystOD>=0.5.0,<0.6",
+    "pywebview>=6",
+    "numpy",
+    "scipy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pyinstaller"]
+
+[project.gui-scripts]
+quantumchem-tus = "quantumchem_tus.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quantumchem_tus"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: calculations that take more than a few seconds"]
