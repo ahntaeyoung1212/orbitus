@@ -41,7 +41,9 @@ def safe_name(name: str, windows: bool | None = None) -> str:
     """
     if windows is None:
         windows = sys.platform == "win32"
-    name = os.path.splitext(os.path.basename(name or ""))[0]
+    # Not os.path.basename(): on Windows it would also cut a "drive" off a name
+    # like "a:b.xyz", so the result would depend on the platform.
+    name = os.path.splitext(re.split(r"[\\/]", name or "")[-1])[0]
     name = re.sub(r"[^\w\-.+]", "_", name, flags=re.UNICODE).strip("._") or "molecule"
     name = name[:80]
     if windows:

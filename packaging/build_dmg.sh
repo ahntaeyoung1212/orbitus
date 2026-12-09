@@ -9,7 +9,7 @@
 #   QCTUS_DISTPATH     folder holding QuantumChem-TUS.app and receiving the
 #                      .dmg (default: <repo>/dist)
 #   QCTUS_DMG_FORMAT   hdiutil image format (default: ULMO = lzma, readable on
-#                      macOS 10.15+; the app itself needs macOS 15).
+#                      macOS 10.15+; the app itself needs macOS 12.3).
 #                      Measured on 0.2.0 (206 MB app, M3 Ultra):
 #                        UDZO zlib-9  96.8 MB  20 s
 #                        ULFO lzfse   96.0 MB  12 s

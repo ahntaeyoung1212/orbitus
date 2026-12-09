@@ -24,6 +24,15 @@ Order matters:
 import os
 import sys
 
+# macOS only: cap OpenBLAS threads before anything imports numpy / scipy (worker
+# processes re-execute this file too). Unset, OpenBLAS starts one thread per core
+# (32 on the build Mac) that spin on the app's small matrices: benzene B3LYP/6-31G(d)
+# 3.99 s wall / 96.8 s sys unset vs 2.11 s / 6.6 s with 4 threads (measured
+# 2026-12-09; details in quantumchem_tus/__init__.py, which sets the same value).
+# setdefault: a user's own OPENBLAS_NUM_THREADS wins.
+if sys.platform == "darwin":
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+
 
 def _fix_streams():
     if sys.stdout is not None and sys.stderr is not None:

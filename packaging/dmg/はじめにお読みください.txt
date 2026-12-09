@@ -2,7 +2,8 @@ QuantumChem-TUS（PySCF + CrystOD の GUI）のインストール方法
 
 ■ 動作環境
 ・Apple シリコン（M1 以降）の Mac（Intel の Mac では動きません）
-・macOS 15（Sequoia）以降
+・macOS 12.3（Monterey）以降（macOS 13，14，15 以降でも動きます）
+  使っている版は，アップルメニュー → この Mac について で確かめられます．
 
 ■ インストール
 1. このウィンドウの QuantumChem-TUS を，右の Applications フォルダの上へドラッグします．
@@ -23,8 +24,11 @@ QuantumChem-TUS（PySCF + CrystOD の GUI）のインストール方法
   4. もう一度確認が出るので開くことを選び，パスワードまたは Touch ID で
      確認します．
 
-・macOS 14 以前（参考）
-  control キーを押しながらアプリをクリック → メニューの「開く」 → 確認画面で「開く」．
+・macOS 12～14（Monterey，Ventura，Sonoma）
+  1. 警告を閉じます（「ゴミ箱に入れる」は押さないでください）．
+  2. control キーを押しながら QuantumChem-TUS をクリックし，
+     メニューの「開く」を選びます．
+  3. 確認画面が出るので「開く」を押します．
 
 2 回目からは，ふつうにダブルクリックするだけで起動します．
 

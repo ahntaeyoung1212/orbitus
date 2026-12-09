@@ -17,17 +17,49 @@ XYZ ファイルを読み込み，分子を 3D で見ながら，次の計算を
 ① を実行すると，状態密度 (DOS) と結合の解析 (COOP / COHP) も「状態密度」タブに表示されます．
 分子軌道と基準振動には，点群の既約表現 (1a₁，1t₂，σg，πu など) と IR / Raman 活性が自動で付きます．
 
-## 起動方法
+## ダウンロードとインストール
 
-### アプリとして使う (macOS)
+配布用のファイルは [Releases](https://github.com/ahntaeyoung1212/quantumchem-tus/releases) にあります．
 
-`dist/QuantumChem-TUS.app` をダブルクリックします．アプリは次のコマンドで作ります (約 90 秒，約 206 MB)．
+| OS | ファイル | 動作環境 |
+|---|---|---|
+| macOS | `QuantumChem-TUS-0.2.0-macOS-arm64.dmg` | Apple シリコン (M1 以降) の Mac，macOS 12.3 (Monterey) 以降 |
+| Windows | `QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe` | Windows 10 (バージョン 1809 以降) または Windows 11，64 ビット (x64) |
+
+Python や PySCF を別に入れる必要はありません．計算結果は，ホームフォルダの中の `QuantumChem-TUS` フォルダに保存されます．
+
+### macOS
+
+1. `.dmg` を開き，QuantumChem-TUS を Applications フォルダへドラッグします．
+2. 初めて起動するときだけ，次の操作が必要です．このアプリは Apple の公証 (notarization) を受けていないので，ダブルクリックしただけでは警告が出て開きません．
+   - macOS 15 (Sequoia) 以降: 警告を閉じ，システム設定 → プライバシーとセキュリティ を開き，セキュリティの項目にある「このまま開く」を押します．
+   - macOS 12〜14: control キーを押しながらアプリをクリックし，メニューの「開く」を選びます．
+
+同じ説明が，ディスクイメージの中の「はじめにお読みください.txt」にもあります．Intel の Mac では動きません．
+
+### Windows
+
+1. `QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe` をダブルクリックします．管理者の権限は要りません (自分のユーザーのフォルダにインストールされます)．
+2. インストーラーにコード署名がないので，Windows の保護の画面 (SmartScreen) が出ます．「詳細情報」を押し，ファイル名を確かめてから「実行」を押します．
+3. スタートメニューの QuantumChem-TUS から起動します．
+
+- 画面の表示には「Microsoft Edge WebView2 ランタイム」を使います．Windows 11 には初めから入っています．Windows 10 で「見つからない」という案内が出たときは，案内に従って Microsoft のページからインストールしてください．
+- インストーラーを実行できない PC では，`QuantumChem-TUS-0.2.0-Windows-x64.zip` を使えます．zip を右クリックしてプロパティを開き，「許可する」にチェックを入れてから展開し，中の `QuantumChem-TUS.exe` を実行します．
+- アンインストールは，設定 → アプリ から行います．計算結果のフォルダは残ります．
+
+### ダウンロードしたファイルの確認
+
+Releases のページに，各ファイルの SHA-256 を載せています．手元のファイルの値は次のコマンドで求められます．
 
 ```bash
-packaging/build_macos.sh
+shasum -a 256 QuantumChem-TUS-0.2.0-macOS-arm64.dmg
 ```
 
-### 開発中の版をそのまま動かす
+```powershell
+Get-FileHash QuantumChem-TUS-0.2.0-Windows-x64-Setup.exe
+```
+
+## ソースから動かす
 
 ```bash
 .venv/bin/python -m quantumchem_tus
@@ -108,7 +140,9 @@ packaging/build_macos.sh
 - ROHF / ROKS では振動解析ができません (解析的ヘシアンがないため)．
 - 分子軌道ダイアグラムは制限計算 (閉殻または ROHF) だけです．
 - IR と Raman は活性かどうかだけを表示します．強度は計算しません．
-- PyPI で配布されている macOS 用の PySCF は 1 スレッドで動きます．ベンゼンの B3LYP/6-31G* では SCF が約 2 秒，振動解析が約 80 秒かかります (Mac Studio M3 Ultra)．重い計算の前には確認の画面が出ます．
+- PyPI で配布されている macOS 用の PySCF は 1 スレッドで動きます．ベンゼンの B3LYP/6-31G* では SCF が約 2 秒，振動解析が約 90 秒かかります (Mac Studio M3 Ultra)．重い計算の前には確認の画面が出ます．
+- macOS では，numpy と scipy の行列計算 (OpenBLAS) のスレッド数を 4 に抑えています (抑えないと，小さな行列の計算でスレッドが空回りして遅くなるため)．環境変数 `OPENBLAS_NUM_THREADS` を設定すれば変えられます．
+- macOS 12.3〜14 と，学生の Windows の PC では，まだ動かして確かめていません (確かめたのは macOS 15.6 と GitHub の Windows 機です)．
 
 ## 開発者向け
 
@@ -122,6 +156,7 @@ src/quantumchem_tus/
   server.py     HTTP サーバー (標準ライブラリだけ)．API は docs/API.md
   session.py    読み込んだ構造と結果
   jobs.py       計算を別プロセスで実行する (1 度に 1 つ，中止できる)
+  winsupport.py Windows だけの起動時の確認 (WebView2 ランタイムなど)
   engine/       計算エンジン (サーバーなしでも import して使える)
     xyzio.py      XYZ / SDF の読み書き，結合長と結合角
     options.py    基底関数と汎関数の一覧，計算時間の目安
@@ -132,7 +167,8 @@ src/quantumchem_tus/
     modiagram.py  CrystOD の分子軌道ダイアグラム
   web/          画面 (ビルド不要の HTML / CSS / JavaScript，3Dmol.js を同梱)
   data/examples/ サンプル分子
-packaging/      アプリにまとめるための PyInstaller の設定
+packaging/      配布用にまとめるための設定 (PyInstaller，ディスクイメージ，Windows のインストーラー)
+.github/workflows/  Windows 版のテストとビルド (GitHub Actions)
 tests/          pytest
 ```
 
@@ -155,7 +191,9 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest -q
 ```
 
-点群，分子軌道のラベル，振動の既約表現と選択則，構造緩和，cube の規格化，電子相関のエネルギー，状態密度の和の規則，結合長の走査，HTTP API を，H2O，NH3，CH4，C6H6，CO2，O2 などで確かめます (142 件，約 1 分半)．
+点群，分子軌道のラベル，振動の既約表現と選択則，構造緩和，cube の規格化，電子相関のエネルギー，状態密度の和の規則，結合長の走査，HTTP API を，H2O，NH3，CH4，C6H6，CO2，O2 などで確かめます (181 件，約 1 分)．Windows 用の処理とスレッド数の設定のテストも含みます．
+
+授業資料との比較のテストは，環境変数 `QCTUS_LECTURE_DIR` に授業資料のフォルダを指定したとき (または，その場所を `tests/.lecture_dir` の 1 行目に書いたとき) だけ行います．
 
 ### 自己診断
 
@@ -175,20 +213,64 @@ dist/QuantumChem-TUS.app/Contents/MacOS/QuantumChem-TUS --self-test ~/Desktop/qc
 
 ## Windows への対応
 
-同じコードで動くように作ってあります．ただし，Windows の実機ではまだ動かしていません．
+同じコードが Windows でも動きます．GitHub Actions の Windows 機 (windows-latest，x64) で，次のことを確かめています．
 
-- PySCF 2.15.0 には Windows 用の wheel (win_amd64) があるので，WSL は不要の見込みです．
-- ウィンドウは pywebview が WebView2 (Windows 10 / 11 に入っている Edge の部品) を使います．
-- `packaging/quantumchem-tus.spec` には Windows 用の分岐を用意してあります (未検証)．
-- 最初に行うこと: Windows の PC で環境を作り，`pytest` と `--self-test` を実行する．
+- `pytest` がすべて通る (授業資料との比較だけは，資料がないので行いません)．
+- PyInstaller でまとめた `QuantumChem-TUS.exe` の自己診断 (14 段階) が，日本語と空白を含むフォルダで通る．
+- インストーラーで入れた版でも自己診断が通り，アンインストールできる．
 
-## 配布について
+自己診断の数値 (H2O の全エネルギー，MP2 の相関エネルギー，振動数，H2 の走査) は，macOS 版と表示の桁まで一致します．
+ただし，確かめたのは GitHub の Windows 機の上だけです．学生の Windows 10 / 11 の PC では，まだ動かしていません．
 
-`packaging/build_macos.sh` で作ったアプリは，このコンピューターでは開けますが，ダウンロードして受け取った別の Mac では，そのままでは Gatekeeper に止められます (署名が仮のものであるため)．学生に配るには，Apple Developer Program の Developer ID での署名と公証 (notarization) が必要です．
+Windows では次の点が macOS と異なります．
+
+- アプリと計算用のプロセスは，Python の UTF-8 モードで動きます (CrystOD が分子軌道ダイアグラムの HTML を書き出すとき，日本語 Windows の既定の文字コードでは失敗するため)．
+- 起動するときに，WebView2 ランタイムと .NET Framework 4.7.2 以降があるかを調べ，ないときは案内を表示します．
+- ウィンドウの大きさを画面に合わせます (1366 × 768 の画面など)．
+- ログは `%LOCALAPPDATA%\QuantumChem-TUS\logs` に書きます．
+- PySCF 2.15.0 には Windows 用の wheel (win_amd64) があるので，WSL は要りません．
+
+## 配布用のファイルの作り方
+
+### macOS (.dmg)
+
+```bash
+packaging/build_macos.sh
+```
+
+```bash
+packaging/build_dmg.sh
+```
+
+1 つ目で `dist/QuantumChem-TUS.app` (約 100 秒，約 246 MB) が，2 つ目で `dist/QuantumChem-TUS-<版>-macOS-arm64.dmg` (約 50 秒，約 90 MB) と，その SHA-256 を書いたファイルができます．
+
+`build_macos.sh` は，まとめたアプリの中のすべての実行ファイルについて，必要な macOS の版 (12.3 以下であること) と arm64 であることを調べ，合わなければ失敗します．
+numpy，scipy，orjson は，何も指定せずに入れると新しい macOS 専用の wheel になるので，古い macOS でも動く wheel に入れ替えてからビルドします．
+
+```bash
+MACOSX_DEPLOYMENT_TARGET=12.0 uv pip install --python .venv/bin/python --python-platform aarch64-apple-darwin --only-binary :all: --reinstall-package numpy --reinstall-package scipy --reinstall-package orjson "numpy==2.5.5" "scipy==1.18.1" "orjson==3.13.0"
+```
+
+### Windows (.exe)
+
+Windows の PC (x64) に Python 3.12 と Inno Setup 6.3 以降を入れて，次を実行します．
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1 -SelfTest
+```
+
+`dist\` に，インストーラー (`QuantumChem-TUS-<版>-Windows-x64-Setup.exe`)，zip，SHA-256 の一覧 (`SHA256SUMS-Windows-x64.txt`) ができます．使うパッケージの版は `packaging/requirements-windows.txt` で固定しています (macOS で確かめた版と同じです)．
+
+Windows の PC がなくても，GitHub Actions の「Build Windows」(`.github/workflows/build-windows.yml`) を手動で実行すれば，テスト，ビルド，自己診断，インストールの確認までを行い，できたファイルを Artifacts に置きます．
+
+### 署名について
+
+どちらのファイルにも，開発元を証明する署名はありません (macOS は仮の署名だけで公証なし，Windows はコード署名なし)．そのため，初めて開くときに「ダウンロードとインストール」に書いた操作が必要です．
+この警告をなくすには，macOS では Apple Developer Program の Developer ID での署名と公証が，Windows ではコード署名の証明書が必要です．
 
 ## ライセンスと謝辞
 
-MIT License．次のソフトウェアを使っています．
+MIT License ([LICENSE](LICENSE))．次のソフトウェアを使っています．
 
 - [PySCF](https://pyscf.org/) (Apache-2.0)
 - [geomeTRIC](https://github.com/leeping/geomeTRIC) (BSD-3-Clause)

@@ -225,7 +225,9 @@ if sys.platform == "darwin":
         "CFBundleShortVersionString": VERSION,
         "CFBundleVersion": VERSION,
         "NSHighResolutionCapable": True,
-        "LSMinimumSystemVersion": "12.0",
+        # = highest minos of the bundled Mach-O files (scipy 1.18.1 macosx_12_0_arm64 wheel:
+        # its .so files and libgfortran/libquadmath are built for 12.3); build_macos.sh checks.
+        "LSMinimumSystemVersion": "12.3",
         "LSApplicationCategoryType": "public.app-category.education",
         "NSHumanReadableCopyright": "Mochizuki Laboratory, Tokyo University of Science",
     }
