@@ -65,6 +65,11 @@ export function loadExample(id) {
 export function reapplySymmetry() {
   const s = state.structure;
   if (!s) return;
+  // a bundled example is loaded again by its id (keeps its formula and suggested spin)
+  if (s.example) {
+    loadStructure({ example: s.example }, { keepSettings: true });
+    return;
+  }
   const atoms = s.input_atoms && s.input_atoms.length ? s.input_atoms : s.atoms;
   loadStructure({ text: xyzFromAtoms(atoms, s.name), filename: `${s.name}.xyz` }, { keepSettings: true });
 }

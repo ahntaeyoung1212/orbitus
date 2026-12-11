@@ -25,6 +25,13 @@ const ja = {
   dropHere: 'ここにファイルをドロップ (.xyz / .sdf / .mol)',
   dropOverlay: 'ファイルを離すと読み込みます',
   orChooseSample: 'またはサンプル分子を選ぶ:',
+  samplesAll: 'すべてのサンプル分子 ({n} 種類) を見る',
+  samplesSearchLabel: 'サンプル分子を検索',
+  samplesSearchPlaceholder: '名前・化学式・英語名で検索（例: ベンゼン，C6H6，benzene）',
+  samplesSearchHint: 'Enter で最初の分子を読み込みます．Esc で閉じます．',
+  samplesNoMatch: '該当する分子がありません．',
+  samplesGroupCount: '{n} 種類',
+  samplesOther: 'その他',
   loading: '読み込み中…',
 
   // settings

@@ -15,6 +15,7 @@ import { initLog } from './panel-log.js';
 import { initDos } from './panel-dos.js';
 import { initScan } from './panel-scan.js';
 import { initSettings, openSettingsDialog, showWorkspace } from './settings-dialog.js';
+import { initSamplePicker, closeSamplePicker } from './sample-picker.js';
 import './modiagram.js';
 
 // ---- self-test mode (?selftest=1): collect every error from the very start ----
@@ -156,7 +157,6 @@ function initHeader() {
   const sampBtn = document.getElementById('btn-samples');
   const wsBtn = document.getElementById('btn-workspace');
   const setBtn = document.getElementById('btn-settings');
-  const menu = document.getElementById('samples-menu');
   const fileIn = document.getElementById('file-input');
   openBtn.textContent = S.openFile;
   sampBtn.textContent = `${S.samples} ▾`;
@@ -167,22 +167,7 @@ function initHeader() {
     if (fileIn.files && fileIn.files[0]) loadFile(fileIn.files[0]);
     fileIn.value = '';
   });
-  for (const ex of state.meta.examples || []) {
-    const b = h('button', { type: 'button', 'data-id': ex.id },
-      h('span', { class: 'm-formula', html: safeHtml(ex.formula_html || ex.id) }), h('span', { class: 'm-label', text: ex.label }));
-    b.addEventListener('click', () => {
-      menu.hidden = true;
-      loadExample(ex.id);
-    });
-    menu.append(b);
-  }
-  sampBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    menu.hidden = !menu.hidden;
-  });
-  document.addEventListener('click', (e) => {
-    if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true;
-  });
+  initSamplePicker(loadExample);
   wsBtn.addEventListener('click', openWorkspace);
   setBtn.addEventListener('click', () => { openSettingsDialog(); });
   showWorkspace(state.meta.workspace);
@@ -192,6 +177,7 @@ function initHeader() {
     const busy = jobRunning();
     openBtn.disabled = busy;
     sampBtn.disabled = busy;
+    if (busy) closeSamplePicker();
     openBtn.title = busy ? S.jobRunning : '';
     sampBtn.title = busy ? S.jobRunning : '';
   });
@@ -213,7 +199,17 @@ function renderMolInfo(st) {
     `<span class="chip">${esc(S.pointGroup)} <b>${safeHtml(pg.label_html || pg.schoenflies || '–')}</b></span>` +
     `<span class="chip num">${esc(t('atomsCount', { n: s.natoms }))}</span>` +
     `<span class="chip num">${esc(t('electronsCount', { n: nel }))}</span>` +
-    `<span class="molname" title="${esc(s.name)}">${esc(s.name)}</span>`;
+    `<span class="molname" title="${esc(s.name)}">${esc(molName(s))}</span>`;
+}
+
+/** Name in the header: a bundled sample shows its Japanese label without the note in
+ * parentheses (「酸素分子」), a file its name. structure.name itself stays (folders use it). */
+function molName(s) {
+  if (s.example && state.meta && state.meta.examples) {
+    const ex = state.meta.examples.find((e) => e.id === s.example);
+    if (ex && ex.label) return ex.label.replace(/\s*\([^()]*\)\s*$/, '') || ex.label;
+  }
+  return s.name;
 }
 
 function initTabs() {

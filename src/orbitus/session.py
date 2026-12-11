@@ -58,8 +58,12 @@ def _atoms_json(symbols, coords):
             for s, (x, y, z) in zip(symbols, np.asarray(coords, float))]
 
 
-def make_structure(revision, name, symbols, input_coords, coords, point_group, extra_warnings=()):
-    f = xyzio.display_formula(symbols)
+def make_structure(revision, name, symbols, input_coords, coords, point_group, extra_warnings=(),
+                   formula=None, spin=None, example=None):
+    """``formula`` and ``spin`` override the displayed formula and the
+    suggested 2S (bundled examples: H2SO4 instead of H2O4S, triplet S2);
+    ``example`` is the id of a bundled example (None for a file)."""
+    f = formula or xyzio.display_formula(symbols)
     bonds, angles = xyzio.bonds_and_angles(symbols, coords)
     warnings = list(extra_warnings) + xyzio.geometry_warnings(symbols, coords)
     pg = dict(point_group)
@@ -70,7 +74,8 @@ def make_structure(revision, name, symbols, input_coords, coords, point_group, e
         "natoms": len(symbols), "n_electrons": xyzio.n_electrons(symbols, 0),
         "atoms": _atoms_json(symbols, coords), "input_atoms": _atoms_json(symbols, input_coords),
         "point_group": pg, "bonds": bonds, "angles": angles,
-        "suggested_spin": xyzio.suggested_spin(symbols, 0),
+        "suggested_spin": int(spin) if spin is not None else xyzio.suggested_spin(symbols, 0),
+        "example": example,
         "warnings": warnings,
     }
 
@@ -91,6 +96,7 @@ class Session:
             self.symbols = None
             self.coords = None
             self.sym = None
+            self.overrides = {}     # formula / spin of a bundled example
             self.load_options = {"symmetrize": True, "tolerance": options.DEFAULT_TOLERANCE}
             self.results = {"scf": None, "optimize": None, "vibration": None, "modiagram": None,
                             "scans": []}
@@ -105,7 +111,8 @@ class Session:
         self._revision += 1
         return self._revision
 
-    def load(self, symbols, coords, name, symmetrize=True, tolerance=options.DEFAULT_TOLERANCE):
+    def load(self, symbols, coords, name, symmetrize=True, tolerance=options.DEFAULT_TOLERANCE,
+             formula=None, spin=None, example=None):
         tolerance = float(tolerance)
         if not 0.0 < tolerance <= 1.0:
             raise ValueError("許容誤差は 0 より大きく 1 Å 以下にしてください．")
@@ -118,7 +125,9 @@ class Session:
             self.coords = np.asarray(working, float)
             self.input_coords = np.asarray(coords, float)
             self.sym = sym
-            self.structure = make_structure(rev, safe_name(name), self.symbols, coords, working, pg)
+            self.overrides = {"formula": formula, "spin": spin, "example": example}
+            self.structure = make_structure(rev, safe_name(name), self.symbols, coords, working, pg,
+                                            **self.overrides)
             return self.structure
 
     def replace_geometry(self, coords, pg, sym, input_coords=None):
@@ -128,7 +137,8 @@ class Session:
             self.coords = np.asarray(coords, float)
             self.sym = sym
             inp = self.input_coords if input_coords is None else input_coords
-            self.structure = make_structure(rev, self.structure["name"], self.symbols, inp, coords, pg)
+            self.structure = make_structure(rev, self.structure["name"], self.symbols, inp, coords, pg,
+                                            **self.overrides)
             # the scans belong to the molecule, not to one geometry: keep them
             self.results = {"scf": None, "optimize": None, "vibration": None, "modiagram": None,
                             "scans": self.results.get("scans", [])}

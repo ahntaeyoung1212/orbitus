@@ -1,7 +1,7 @@
 ﻿; Inno Setup 6 script for OrbiTUS (Windows x64, per-user, no administrator rights).
 ;
 ; Built by packaging\build_windows.ps1, which calls:
-;   ISCC.exe /DAppVersion=0.2.2 /DAppSourceDir=<repo>\dist\OrbiTUS /DOutputDir=<repo>\dist packaging\windows\installer.iss
+;   ISCC.exe /DAppVersion=0.2.3 /DAppSourceDir=<repo>\dist\OrbiTUS /DOutputDir=<repo>\dist packaging\windows\installer.iss
 ; Output: OrbiTUS-<version>-Windows-x64-Setup.exe
 ;
 ; Silent install (CI): OrbiTUS-...-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /NORESTART
@@ -18,7 +18,7 @@
 #endif
 
 #ifndef AppVersion
-  #error Pass the version: ISCC /DAppVersion=0.2.2 ...
+  #error Pass the version: ISCC /DAppVersion=0.2.3 ...
 #endif
 ; numeric x.y.z(.w) for the version resource of the installer (AppVersion may carry a suffix)
 #ifndef AppVersionNumeric

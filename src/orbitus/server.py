@@ -144,7 +144,8 @@ class App:
                           **options.meta_lists(),
                           "defaults": {"settings": dict(options.DEFAULT_SETTINGS), "symmetrize": True,
                                        "tolerance": options.DEFAULT_TOLERANCE},
-                          "examples": options.example_list()}
+                          "examples": options.example_list(),
+                          "example_groups": options.example_groups()}
         m = dict(self._meta)
         m["versions"] = self._versions
         m["workspace"] = self.session.workspace_root
@@ -188,6 +189,7 @@ class App:
             raise ApiError(400, "bad_tolerance", "許容誤差は数値で指定してください．")
         if not 0.0 < tolerance <= 1.0:
             raise ApiError(400, "bad_tolerance", "許容誤差は 0 より大きく 1 Å 以下にしてください．")
+        overrides = {}
         if body.get("example"):
             path = options.example_path(str(body["example"]))
             if path is None or not os.path.exists(path):
@@ -196,6 +198,7 @@ class App:
                 text = f.read()
             name = str(body["example"])
             filename = os.path.basename(path)
+            example_id = name
         else:
             text = body.get("text")
             filename = str(body.get("filename") or "molecule.xyz")
@@ -208,7 +211,10 @@ class App:
             raise ApiError(400, "bad_file", str(e))
         if len(symbols) > 500:
             raise ApiError(400, "too_large", f"原子が {len(symbols)} 個あります．このアプリで扱えるのは 500 個までです．")
-        return self.session.load(symbols, coords, safe_name(name), symmetrize, tolerance)
+        if body.get("example"):
+            overrides = {"formula": options.example_formula(example_id, symbols),
+                         "spin": options.example_spin(example_id, symbols), "example": example_id}
+        return self.session.load(symbols, coords, safe_name(name), symmetrize, tolerance, **overrides)
 
     def estimate(self, body):
         s = self.require_structure()

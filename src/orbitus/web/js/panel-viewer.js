@@ -1,9 +1,10 @@
 // Centre: 3D viewer toolbar, start screen, orbital and vibration overlays.
-import { S } from './strings.js';
+import { S, t } from './strings.js';
 import { h, esc, fmt, labelHtml, safeHtml } from './format.js';
 import { state, on, staleReason } from './store.js';
 import { ctx, orbView, vibView, clearOrbital, fetchOrbital, stopVibration, exportFile, loadExample } from './actions.js';
 import { saveFigure } from './figure.js';
+import { openSamplePicker } from './sample-picker.js';
 
 let el = {};
 
@@ -67,12 +68,20 @@ export function initViewerPanel() {
   drop.addEventListener('click', () => document.getElementById('file-input').click());
   drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') document.getElementById('file-input').click(); });
   const samples = h('div', { class: 'start-samples' }, h('span', { class: 'lbl', text: S.orChooseSample }));
-  for (const ex of state.meta.examples || []) {
-    const b = h('button', { class: 'btn sample-btn', type: 'button' },
+  const allExamples = state.meta.examples || [];
+  for (const ex of allExamples.filter((x) => x.featured)) {
+    const b = h('button', { class: 'btn sample-btn', type: 'button', 'data-id': ex.id },
       h('span', { class: 's-formula', html: safeHtml(ex.formula_html || ex.id) }), h('span', { class: 's-label', text: ex.label }));
     b.addEventListener('click', () => loadExample(ex.id));
     samples.append(b);
   }
+  const allBtn = h('button', { class: 'btn sample-all', type: 'button', id: 'btn-all-samples', 'aria-haspopup': 'dialog',
+    text: t('samplesAll', { n: allExamples.length }) });
+  allBtn.addEventListener('click', (e) => {
+    e.stopPropagation();   // the click must not reach the "click outside closes" handler
+    openSamplePicker();
+  });
+  samples.append(h('div', { class: 'start-all' }, allBtn));
   const lines = h('ol', { class: 'start-lines' });
   S.startLines.forEach((tx, i) => lines.append(h('li', null, h('span', { class: 'n', text: String(i + 1) }), h('span', { text: tx }))));
   start.append(h('div', { class: 'start-inner' }, h('h1', { text: S.startTitle }), lines, drop, samples));
@@ -83,6 +92,8 @@ export function initViewerPanel() {
   const ocTag = h('span', { class: 'oc-tag' });
   const ocMeta = h('span', { class: 'oc-meta' });
   const legend = h('span', { class: 'oc-legend', html: `<i style="background:#F2C200"></i>${esc(S.positive)} <i style="background:#1F5FD1;margin-left:6px"></i>${esc(S.negative)}` });
+  // the minimum (0.005) belongs together with ISO_MIN in engine/orbitals.py: the cube box is made
+  // so large that |psi| on its walls stays below it (change both together)
   const iso = slider(0.005, 0.15, 0.005, orbView.iso, (x) => { orbView.iso = x; v.setIso(x, null); }, 3);
   const op = slider(0.2, 1, 0.05, orbView.opacity, (x) => { orbView.opacity = x; v.setIso(null, x); }, 2);
   const ptsSeg = h('div', { class: 'seg', style: 'width:180px' });

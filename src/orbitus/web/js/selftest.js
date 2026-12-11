@@ -48,13 +48,40 @@ function actionButton(i) {
   return $$('#left .action')[i];
 }
 
+async function openPicker() {
+  const panel = $('#samples-menu');
+  check(!$('#btn-samples').disabled, 'sample button is disabled');
+  if (panel.hidden) $('#btn-samples').click();
+  await waitFor(() => !panel.hidden, 2000, 'sample picker open');
+  return panel;
+}
+
+/** Like a student: open 「サンプル分子」, click the entry (scrolled into view). */
 async function loadExampleViaMenu(id) {
   const before = state.structure ? state.structure.revision : -1;
+  const panel = await openPicker();
   const btn = $(`#samples-menu button[data-id="${id}"]`);
-  check(btn, `sample menu entry ${id} missing`);
-  $('#btn-samples').click();
-  await sleep(50);
+  check(btn, `sample picker entry ${id} missing`);
+  check(btn.offsetParent !== null, `sample picker entry ${id} not visible`);
+  btn.scrollIntoView({ block: 'nearest' });
+  await sleep(30);
   btn.click();
+  check(panel.hidden, 'sample picker still open after the click');
+  return waitFor(() => state.structure && state.structure.revision !== before && state.structure, 30000, `structure ${id}`);
+}
+
+/** Type into the picker's search field and press Enter: the first hit must be ``id``. */
+async function loadExampleViaSearch(query, id) {
+  const before = state.structure ? state.structure.revision : -1;
+  await openPicker();
+  const input = $('#sample-search');
+  check(input && document.activeElement === input, 'search field has no focus');
+  input.value = query;
+  input.dispatchEvent(new Event('input'));
+  await sleep(30);
+  const first = $$('#samples-menu .sp-item').find((b) => !b.hidden);
+  check(first && first.getAttribute('data-id') === id, `search "${query}": first hit ${first ? first.getAttribute('data-id') : 'none'} (expected ${id})`);
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   return waitFor(() => state.structure && state.structure.revision !== before && state.structure, 30000, `structure ${id}`);
 }
 
@@ -223,7 +250,8 @@ export async function runSelfTest() {
     // Nα / Nβ under the spin box must follow each new structure at once (not the previous molecule)
     const counts = [];
     for (const [id, want] of [['O2', 'Nα = 9，Nβ = 7'], ['H', 'Nα = 1，Nβ = 0'], ['C6H6', 'Nα = 21，Nβ = 21']]) {
-      await loadExampleViaMenu(id);
+      if (id === 'C6H6') await loadExampleViaSearch('ベンゼン', id);
+      else await loadExampleViaMenu(id);
       await sleep(120);
       const txt = $('.spininfo').textContent;
       check(txt.indexOf(want) >= 0, `${id}: spin info "${txt}" (expected ${want})`);

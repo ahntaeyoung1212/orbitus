@@ -133,7 +133,7 @@ def _centre_of_mass(symbols, coords):
 # --------------------------------------------------------------- detection
 
 _PATCH_LOCK = threading.Lock()
-EIGEN_TOLERANCES = (0.01, 0.03, 0.1)
+EIGEN_TOLERANCES = (0.01, 0.03, 0.1, 1e-4)   # 1e-4 last: on ties the earlier result is kept
 
 
 def _detect(symbols, X0, tol):
@@ -147,6 +147,13 @@ def _detect(symbols, X0, tol):
     wrapped for the duration of the call. Every operation found is still
     checked by pymatgen against the distance tolerance, so the group with the
     most operations is a genuine symmetry group within ``tol``.
+
+    The opposite failure needs a tiny tolerance: two moments that are equal by
+    accident (cyclopentadiene, C2v: 0.5036 and 0.5102 normalised) make every
+    wider ``eigen_tolerance`` call the molecule a symmetric top, so pymatgen
+    looks for a rotation axis only along the unique axis and ends with Cs; with
+    1e-4 it is an asymmetric top and comes out as C2v. That value comes last,
+    so a molecule that gains no operations keeps the result of the wider ones.
     """
     import pymatgen.symmetry.analyzer as pa
     from pymatgen.core import Molecule

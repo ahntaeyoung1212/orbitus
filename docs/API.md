@@ -68,6 +68,7 @@ same commit as the code.
   "bonds": [{"i": 0, "j": 1, "length": 0.9584}],
   "angles": [{"i": 1, "j": 0, "k": 2, "angle": 104.45}],
   "suggested_spin": 0,
+  "example": null,
   "warnings": []
 }
 ```
@@ -87,6 +88,8 @@ same commit as the code.
   centre `j`. (In the example above the centre is atom 0, so the entry is
   `{"i": 1, "j": 0, "k": 2}`.)
 - `revision` increases every time the working geometry changes.
+- `example` (since 0.2.3): the id of the bundled example the structure was
+  loaded from, `null` for a file. See section 8.
 
 ### Level (one line of an energy level diagram)
 
@@ -207,14 +210,16 @@ the frame of the starting structure.
 
 ```json
 {
-  "app": {"name": "OrbiTUS", "version": "0.2.2"},
+  "app": {"name": "OrbiTUS", "version": "0.2.3"},
   "versions": {"python": "3.12.13", "pyscf": "2.15.0", "crystod": "0.5.0", "geometric": "1.1.1"},
   "basis_sets": [{"id": "sto-3g", "label": "STO-3G", "group": "最小基底", "note": "最も小さい基底．計算は速いが精度は低い．"}],
   "functionals": [{"id": "b3lyp", "label": "B3LYP", "note": ""}],
   "methods": [{"id": "auto", "label": "自動 (閉殻は制限，開殻は非制限)"}],
   "defaults": {"settings": {"theory": "hf", "xc": "b3lyp", "basis": "sto-3g", "charge": 0, "spin": 0, "method": "auto"},
                "symmetrize": true, "tolerance": 0.1},
-  "examples": [{"id": "H2O", "label": "水", "formula_html": "H<sub>2</sub>O"}],
+  "examples": [{"id": "H2O", "label": "水", "group": "triatomic", "name_en": "Water", "featured": true,
+                "formula": "H2O", "formula_html": "H<sub>2</sub>O", "natoms": 3}],
+  "example_groups": [{"id": "diatomic", "label": "二原子分子"}],
   "workspace": "/Users/…/OrbiTUS"
 }
 ```
@@ -308,8 +313,12 @@ Results obtained before are kept.
 ### `GET /api/orbital?channel=restricted&index=5&points=60`
 
 The orbital of the current ScfResult on a grid, as a Gaussian cube file
-(`text/plain`), margin 3.0 Bohr around the molecule, at most `points` points
-along the longest edge (cubic voxels; default 60, allowed 30–120). 404 when
+(`text/plain`), at most `points` points along the longest edge (cubic voxels;
+default 60, allowed 30–120). The box depends on the orbital: at least the atoms
+± 3.0 Bohr, widened until |ψ| on every wall is below 0.005 (the smallest
+isovalue of the viewer), at most the atoms ± 20 Bohr; a very diffuse orbital
+can still be cut at the 20 Bohr limit at low isovalues. A larger box means
+larger voxels for the same `points`. 404 when
 there is no ScfResult for the current structure revision.
 
 ### `POST /api/export`
@@ -758,3 +767,69 @@ it reads `GET /api/settings`, changes the folder in the 「設定」 dialog to
 `DIR/結果 フォルダ（テスト）` (a space and Japanese characters), checks
 `GET /api/settings`, `meta.workspace` and that `structure_xyz` is saved inside
 it, and changes back to `DIR/workspace` through 7.4.
+
+## 8. Version 0.2.3: 137 sample molecules and the sample picker
+
+### 8.1 Data
+
+`src/orbitus/data/examples/<id>.xyz`, 137 files (125 molecules, 12 atoms),
+listed in `engine/options.py` (`EXAMPLES`, `EXAMPLE_GROUPS`). The 31 examples
+of 0.2.2 keep their ids, files and geometries. Line 2 of every new file says
+where the structure comes from: a PubChem 3D conformer with its CID
+(symmetrised to its point group, some re-optimised at HF/def2-SVP), an
+idealised geometry, an experimental equilibrium bond length (the new
+diatomics) or a hand-built geometry (BeH2, XeF2, BH3, B2H6). Ids are unique
+also case-insensitively (Windows file names). PySCF 2.15's STO-3G has no Xe:
+XeF2 and XeF4 need another basis (`bad_basis` with STO-3G).
+
+### 8.2 `meta`
+
+- `meta.examples[]` (display order: group by group): `id`, `label`
+  (Japanese), `group`, `name_en`, `featured` (shown on the start screen),
+  `formula`, `formula_html`, `natoms`.
+- `meta.example_groups[]`: `{id, label}` in display order: `diatomic`
+  二原子分子, `triatomic` 三原子分子, `hydride` 水素化物, `halide`
+  ハロゲン化物と超原子価分子, `oxide` 酸化物・オキソ酸・単体, `hydrocarbon`
+  炭化水素, `aromatic` 芳香族と複素環, `functional` 官能基をもつ有機分子,
+  `bio` 生体に関わる分子, `atom` 原子.
+
+### 8.3 Loading an example
+
+`POST /api/structure {"example": id}` as before. Two values may come from the
+table instead of the generic rules:
+
+- `formula` / `formula_html`: an explicit conventional formula where Hill
+  order would look odd (`H2SO4` instead of `H2O4S`, `SO2`, `NaCl`, `XeF4`, …).
+- `suggested_spin`: an explicit 2S for triplet ground states (O2, B2, S2: 2).
+  Otherwise the old rule (atoms by Hund's rules, O2 → 2, else the parity of
+  the electron count); radicals such as NO, NO2 and OH come out as 1.
+
+Both stay with the structure after an optimisation. `Structure.example` is the
+id; the page reloads such a structure by its id when the symmetry options
+change, so the formula and spin are kept.
+
+### 8.4 Page
+
+「サンプル分子 ▾」 opens a panel (`#samples-menu`) with a search field
+(`#sample-search`) and the groups as headed sections with counts; every entry
+is a `button.sp-item[data-id]`. The search matches the Japanese label, the
+formula, `name_en` and the id (case-insensitive, NFKC, hiragana = katakana; all
+words must match). Enter loads the first hit, Escape or a click outside closes
+the panel, and 「該当する分子がありません．」 appears when nothing matches. The
+button stays disabled while a job runs. The start screen shows the `featured`
+examples and 「すべてのサンプル分子 (137 種類) を見る」, which opens the same
+panel.
+
+### 8.5 Self-test
+
+Still 15 steps. `load_h2o` now opens the picker and clicks the entries like a
+student; benzene is found by typing 「ベンゼン」 and pressing Enter.
+
+### 8.6 Point-group detection
+
+`engine/symmetry.EIGEN_TOLERANCES` gains a last value 1e-4 (now 0.01, 0.03,
+0.1, 1e-4). Molecules whose two moments of inertia are nearly equal by accident
+(cyclopentadiene) were treated as symmetric tops and came out as Cs; they now
+get their full group (C2v). The new value comes last and only wins when it finds
+more operations, so all other bundled samples keep their groups (pinned for all
+137 in `tests/test_examples.py`).

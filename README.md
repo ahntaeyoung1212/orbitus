@@ -25,8 +25,8 @@ XYZ ファイルを読み込み，分子を 3D で見ながら，次の計算を
 
 | OS | ファイル | 動作環境 |
 |---|---|---|
-| macOS | `OrbiTUS-0.2.2-macOS-arm64.dmg` | Apple シリコン (M1 以降) の Mac，macOS 12.3 (Monterey) 以降 |
-| Windows | `OrbiTUS-0.2.2-Windows-x64-Setup.exe` | Windows 10 (バージョン 1809 以降) または Windows 11，64 ビット (x64) |
+| macOS | `OrbiTUS-0.2.3-macOS-arm64.dmg` | Apple シリコン (M1 以降) の Mac，macOS 12.3 (Monterey) 以降 |
+| Windows | `OrbiTUS-0.2.3-Windows-x64-Setup.exe` | Windows 10 (バージョン 1809 以降) または Windows 11，64 ビット (x64) |
 
 Python や PySCF を別に入れる必要はありません．計算結果は，最初はホームフォルダの中の `OrbiTUS` フォルダに保存されます (保存先はアプリの「設定」で変えられます．「結果の保存先」を参照)．
 
@@ -41,12 +41,12 @@ Python や PySCF を別に入れる必要はありません．計算結果は，
 
 ### Windows
 
-1. `OrbiTUS-0.2.2-Windows-x64-Setup.exe` をダブルクリックします．管理者の権限は要りません (自分のユーザーのフォルダにインストールされます)．
+1. `OrbiTUS-0.2.3-Windows-x64-Setup.exe` をダブルクリックします．管理者の権限は要りません (自分のユーザーのフォルダにインストールされます)．
 2. インストーラーにコード署名がないので，Windows の保護の画面 (SmartScreen) が出ます．「詳細情報」を押し，ファイル名を確かめてから「実行」を押します．
 3. スタートメニューの OrbiTUS から起動します．
 
 - 画面の表示には「Microsoft Edge WebView2 ランタイム」を使います．Windows 11 には初めから入っています．Windows 10 で「見つからない」という案内が出たときは，案内に従って Microsoft のページからインストールしてください．
-- インストーラーを実行できない PC では，`OrbiTUS-0.2.2-Windows-x64.zip` を使えます．zip を右クリックしてプロパティを開き，「許可する」にチェックを入れてから展開し，中の `OrbiTUS.exe` を実行します．
+- インストーラーを実行できない PC では，`OrbiTUS-0.2.3-Windows-x64.zip` を使えます．zip を右クリックしてプロパティを開き，「許可する」にチェックを入れてから展開し，中の `OrbiTUS.exe` を実行します．
 - アンインストールは，設定 → アプリ から行います．保存先の設定 (`%LOCALAPPDATA%\OrbiTUS\settings.json`) は消えますが，計算結果のフォルダは残ります．新しい版を上書きでインストールしたときは，設定も残ります．
 
 ### QuantumChem-TUS を使っていた人へ
@@ -61,11 +61,11 @@ Python や PySCF を別に入れる必要はありません．計算結果は，
 Releases のページに，各ファイルの SHA-256 を載せています．手元のファイルの値は次のコマンドで求められます．
 
 ```bash
-shasum -a 256 OrbiTUS-0.2.2-macOS-arm64.dmg
+shasum -a 256 OrbiTUS-0.2.3-macOS-arm64.dmg
 ```
 
 ```powershell
-Get-FileHash OrbiTUS-0.2.2-Windows-x64-Setup.exe
+Get-FileHash OrbiTUS-0.2.3-Windows-x64-Setup.exe
 ```
 
 ## ソースから動かす
@@ -85,7 +85,7 @@ Get-FileHash OrbiTUS-0.2.2-Windows-x64-Setup.exe
 
 ## 使い方
 
-1. 「ファイルを開く」で XYZ ファイル (または PubChem の SDF / MOL ファイル) を選ぶ．ウィンドウにドロップしてもよい．「サンプル分子」には 31 種類の分子と原子が入っている．
+1. 「ファイルを開く」で XYZ ファイル (または PubChem の SDF / MOL ファイル) を選ぶ．ウィンドウにドロップしてもよい．「サンプル分子」には 137 種類 (分子 125，原子 12) が入っている (後述)．
 2. 左の「計算設定」で理論 (平均場: HF / DFT，電子相関: MP2 / CCSD / CCSD(T))，基底関数，電荷，スピン 2S を選ぶ．スピンは授業のスクリプトと同じく 2S = Nα − Nβ (不対電子の数) で指定する．
 3. ①〜⑤ のボタンを押す．計算中は経過と「中止」ボタンが表示される．⑤ は原子 2 個の分子でだけ使える．
 4. 右の「エネルギー準位」「状態密度」「振動準位」「走査」「構造」「ログ」のタブで結果を見る．準位をクリックすると，中央の 3D 表示に波動関数や振動が出る．
@@ -95,6 +95,12 @@ Get-FileHash OrbiTUS-0.2.2-Windows-x64-Setup.exe
 「走査」タブでは，曲線の点をクリックするとその結合長の分子が 3D で表示され，最低点のまわりの当てはめから平衡結合長，力の定数，調和振動数の目安が出ます．曲線は 8 本まで重ねられます．
 
 表示する単位は授業に合わせてあります．エネルギーは eV を先に，Hartree を併記します (1 Hartree = 27.211386245988 eV)．長さは Å，振動数は cm⁻¹ です．
+
+### サンプル分子
+
+ヘッダーの「サンプル分子 ▾」を押すと，二原子分子，三原子分子，水素化物，ハロゲン化物と超原子価分子，酸化物・オキソ酸・単体，炭化水素，芳香族と複素環，官能基をもつ有機分子，生体に関わる分子，原子の 10 のグループに分けた一覧が開きます．上の欄に日本語の名前，化学式，英語名のどれかを入れると絞り込めます (例: 「ベンゼン」「C6H6」「benzene」．大文字と小文字，全角と半角，ひらがなとカタカナは区別しません)．Enter で最初に見つかった分子を読み込み，Esc で閉じます．最初の画面には基本的な 12 種類と「すべてのサンプル分子 (137 種類) を見る」のボタンが出ます．三重項の O₂，B₂，S₂ ではスピン 2S = 2 が自動で入ります．
+
+構造の出どころ: 多くの分子は PubChem の 3D 配座を点群に合わせて対称化したもの (一部はさらに HF/def2-SVP で構造緩和したもの) で，各ファイルの 2 行目に PubChem の CID が書いてあります．一部の無機分子 (PF₅，SF₄ など) は理想化した構造です．新しく加えた二原子分子は実験の平衡結合長，BeH₂，XeF₂，BH₃，B₂H₆ は結合長と結合角を与えて組み立てた構造です (値は各ファイルの 2 行目)．0.2.2 までの 31 種類は変えていません．なお PySCF 2.15 の STO-3G には Xe のデータがないので，XeF₂ と XeF₄ は def2-SVP などの基底で計算します．
 
 ## 結果の保存先
 
@@ -128,7 +134,7 @@ Get-FileHash OrbiTUS-0.2.2-Windows-x64-Setup.exe
 | 汎関数 | LDA，PBE，PBE0，B3LYP，BLYP，BP86，M06，M06-2X，ωB97X．既定は B3LYP．ωB97X-D はこの版の PySCF では動かないので選べない． |
 | 構造緩和 | geomeTRIC (`pyscf.geomopt.geometric_solver`)，収束条件は geomeTRIC の既定値． |
 | 振動解析 | 解析的ヘシアン (`mf.Hessian().kernel()`) と `pyscf.hessian.thermo.harmonic_analysis`．並進と回転を除いた 3N−6 個 (直線分子は 3N−5 個) の基準振動．虚数振動は負の振動数として赤で表示する．零点エネルギーは実の振動についての ½Σhν̃． |
-| 波動関数 | 分子のまわり 3.0 Bohr の余白をとった格子の上で分子軌道の値を求め，等値面を描く．正を黄，負を青で表示する (VESTA と同じ)． |
+| 波動関数 | 原子のまわりに 3.0 Bohr 以上，最大 20 Bohr の余白をとった格子の上で分子軌道の値を求め (余白は軌道の広がりに合わせ，格子の壁の上で ψ の絶対値が等値面の最小値 0.005 より小さくなるようにとる)，等値面を描く．正を黄，負を青で表示する (VESTA と同じ)． |
 | 状態密度 | 各分子軌道をガウス関数 (幅 σ，既定 0.3 eV) で広げて足し合わせる．分解は Löwdin または Mulliken の射影で，元素と角運動量 (s，p，d，f) ごとの重みを使う (授業の `calc_pyscf_dos.py` と同じ重み)． |
 | 結合の解析 | 元素の組ごとの COOP (重なり密度) と COHP．結合性は COOP > 0，COHP < 0．図には COOP と −COHP を描き，占有軌道についての和 ICOOP，ICOHP を表示する．定義は下の「COOP と COHP の定義について」を参照． |
 | 結合長の走査 | 等間隔の結合長で 1 点計算を繰り返す (3〜101 点)．最低点のまわりの 5 点を通る多項式から，平衡結合長 r_e，力の定数 k，調和振動数 ν̃ = (1/2πc)√(k/μ) を見積もる．正確な値は ② 構造緩和と ③ 振動解析で求める． |
@@ -180,14 +186,14 @@ src/orbitus/
   winsupport.py Windows だけの起動時の確認 (WebView2 ランタイムなど)
   engine/       計算エンジン (サーバーなしでも import して使える)
     xyzio.py      XYZ / SDF の読み書き，結合長と結合角
-    options.py    基底関数と汎関数の一覧，計算時間の目安
+    options.py    基底関数と汎関数の一覧，サンプル分子の一覧，計算時間の目安
     symmetry.py   点群，対称化，既約表現，IR / Raman 活性 (CrystOD を使う)
     calc.py       SCF，電子相関，構造緩和，振動解析，結合長の走査 (PySCF，geomeTRIC)
     dos.py        状態密度の重み，COOP / COHP
     orbitals.py   波動関数の cube データ
     modiagram.py  CrystOD の分子軌道ダイアグラム
   web/          画面 (ビルド不要の HTML / CSS / JavaScript，3Dmol.js を同梱)
-  data/examples/ サンプル分子
+  data/examples/ サンプル分子 (XYZ ファイル 137 個)
 packaging/      配布用にまとめるための設定 (PyInstaller，ディスクイメージ，Windows のインストーラー)
   make_icon.py          アイコン (icon.png，icon.icns，icon.ico) と画面の見出しの画像 (web/img/brand.png) を作る
 .github/workflows/  Windows 版のテストとビルド (GitHub Actions)

@@ -1,6 +1,7 @@
 // 3D viewer: wraps the vendored 3Dmol.js (global $3Dmol).
 import { fmt } from './format.js';
 import { dist, angle } from './geom.js';
+import { isoMesh } from './isosurface.js';
 
 const ACCENT = '#06A654';
 const POS_COLOR = '#F2C200'; // positive lobe: yellow (VESTA convention)
@@ -351,13 +352,58 @@ export class Viewer {
     this.drawIso();
   }
 
+  /**
+   * Grid of a parsed cube for isoMesh: data, size and the position of grid point (i, j, k)
+   * = origin + (i, j, k) * unit in Å. Our cubes are orthogonal; 3Dmol keeps the cube axes as
+   * a matrix (index -> Å), which is then diagonal.
+   */
+  isoGrid(vol) {
+    const n = vol.size;
+    let origin = [vol.origin.x, vol.origin.y, vol.origin.z];
+    let unit = [vol.unit.x, vol.unit.y, vol.unit.z];
+    if (vol.matrix) {
+      const e = vol.matrix.elements; // column-major
+      const off = Math.max(Math.abs(e[1]), Math.abs(e[2]), Math.abs(e[4]), Math.abs(e[6]), Math.abs(e[8]), Math.abs(e[9]));
+      if (off > 1e-6 * Math.max(Math.abs(e[0]), Math.abs(e[5]), Math.abs(e[10]))) {
+        console.warn('isosurface: non-orthogonal cube axes are not supported');
+      }
+      origin = [e[12], e[13], e[14]];
+      unit = [e[0], e[5], e[10]];
+    }
+    return { data: vol.data, nx: n.x, ny: n.y, nz: n.z, origin, unit };
+  }
+
+  /** The two lobes (psi = +iso yellow, psi = -iso blue) as custom meshes (isosurface.js). */
   drawIso() {
     for (const s of this.iso.shapes) this.v.removeShape(s);
     this.iso.shapes = [];
     if (!this.iso.vol) return;
-    const common = { opacity: this.iso.opacity, smoothness: 2 };
-    this.iso.shapes.push(this.v.addIsosurface(this.iso.vol, Object.assign({ isoval: this.iso.value, color: POS_COLOR }, common)));
-    this.iso.shapes.push(this.v.addIsosurface(this.iso.vol, Object.assign({ isoval: -this.iso.value, color: NEG_COLOR }, common)));
+    const g = this.isoGrid(this.iso.vol);
+    for (const [sign, color] of [[1, POS_COLOR], [-1, NEG_COLOR]]) {
+      const m = isoMesh(g.data, g.nx, g.ny, g.nz, g.origin, g.unit, sign * this.iso.value);
+      if (!m.indices.length) continue;
+      const V = m.vertices;
+      const N = m.normals;
+      const nv = V.length / 3;
+      const vertexArr = new Array(nv);
+      const normalArr = new Array(nv);
+      let cx = 0; let cy = 0; let cz = 0;
+      for (let i = 0, o = 0; i < nv; i++, o += 3) {
+        vertexArr[i] = { x: V[o], y: V[o + 1], z: V[o + 2] };
+        normalArr[i] = { x: N[o], y: N[o + 1], z: N[o + 2] };
+        cx += V[o]; cy += V[o + 1]; cz += V[o + 2];
+      }
+      const shape = this.v.addCustom({ vertexArr, normalArr, faceArr: m.indices, color, opacity: this.iso.opacity });
+      // bounding sphere of the lobe (addCustom leaves it empty for non-clickable shapes)
+      cx /= nv; cy /= nv; cz /= nv;
+      let r2 = 0;
+      for (let o = 0; o < V.length; o += 3) r2 = Math.max(r2, (V[o] - cx) ** 2 + (V[o + 1] - cy) ** 2 + (V[o + 2] - cz) ** 2);
+      if (shape.boundingSphere) {
+        shape.boundingSphere.center = new $3Dmol.Vector3(cx, cy, cz);
+        shape.boundingSphere.radius = Math.sqrt(r2);
+      }
+      this.iso.shapes.push(shape);
+    }
     this.v.render();
   }
 

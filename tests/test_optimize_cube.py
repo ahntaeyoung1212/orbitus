@@ -65,7 +65,7 @@ def test_cube_header_and_normalisation():
     # integral of |psi|^2 over the box: close to 1 for a valence orbital
     norm = np.sum(vals ** 2) * h[0] ** 3
     assert abs(norm - 1) < 0.03
-    # the box has a margin of 3 Bohr
+    # the box has a margin of at least 3 Bohr
     R = mol.atom_coords()
     assert np.all(origin <= R.min(0) - 3.0 + 1e-6)
     # deterministic sign

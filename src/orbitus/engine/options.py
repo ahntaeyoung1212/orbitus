@@ -79,62 +79,229 @@ METHODS = [
 ]
 METHOD_IDS = [m[0] for m in METHODS]
 
-# Bundled examples: (id, Japanese label, file name in data/examples/)
-EXAMPLES = [
-    ("H2", "水素分子", "H2.xyz"),
-    ("N2", "窒素分子", "N2.xyz"),
-    ("O2", "酸素分子 (三重項: スピン 2)", "O2.xyz"),
-    ("F2", "フッ素分子", "F2.xyz"),
-    ("HF", "フッ化水素", "HF.xyz"),
-    ("CO", "一酸化炭素", "CO.xyz"),
-    ("OH", "ヒドロキシラジカル (スピン 1)", "OH.xyz"),
-    ("CO2", "二酸化炭素", "CO2.xyz"),
-    ("HCN", "シアン化水素", "HCN.xyz"),
-    ("C2H2", "アセチレン", "C2H2.xyz"),
-    ("H2O", "水", "H2O.xyz"),
-    ("H2S", "硫化水素", "H2S.xyz"),
-    ("NH3", "アンモニア", "NH3.xyz"),
-    ("BF3", "三フッ化ホウ素", "BF3.xyz"),
-    ("CH4", "メタン", "CH4.xyz"),
-    ("H2CO", "ホルムアルデヒド", "H2CO.xyz"),
-    ("C2H4", "エチレン", "C2H4.xyz"),
-    ("C6H6", "ベンゼン", "C6H6.xyz"),
-    ("SF6", "六フッ化硫黄", "SF6.xyz"),
-    ("H", "水素原子 (スピン 1)", "H.xyz"),
-    ("He", "ヘリウム原子", "He.xyz"),
-    ("Li", "リチウム原子 (スピン 1)", "Li.xyz"),
-    ("Be", "ベリリウム原子", "Be.xyz"),
-    ("C", "炭素原子 (スピン 2)", "C.xyz"),
-    ("N", "窒素原子 (スピン 3)", "N.xyz"),
-    ("O", "酸素原子 (スピン 2)", "O.xyz"),
-    ("F", "フッ素原子 (スピン 1)", "F.xyz"),
-    ("Ne", "ネオン原子", "Ne.xyz"),
-    ("Na", "ナトリウム原子 (スピン 1)", "Na.xyz"),
-    ("Cl", "塩素原子 (スピン 1)", "Cl.xyz"),
-    ("Ti", "チタン原子 (スピン 2)", "Ti.xyz"),
+# Bundled examples, shown in the sample picker group by group.
+EXAMPLE_GROUPS = [
+    ("diatomic", "二原子分子"),
+    ("triatomic", "三原子分子"),
+    ("hydride", "水素化物"),
+    ("halide", "ハロゲン化物と超原子価分子"),
+    ("oxide", "酸化物・オキソ酸・単体"),
+    ("hydrocarbon", "炭化水素"),
+    ("aromatic", "芳香族と複素環"),
+    ("functional", "官能基をもつ有機分子"),
+    ("bio", "生体に関わる分子"),
+    ("atom", "原子"),
 ]
+EXAMPLE_GROUP_IDS = [g[0] for g in EXAMPLE_GROUPS]
+
+
+def _ex(eid, label, group, name_en, formula=None, spin=None, featured=False):
+    """One bundled example. The file is data/examples/<id>.xyz. ``formula``
+    overrides the displayed formula (Hill order is unusual for many inorganic
+    molecules, e.g. H2O4S); ``spin`` overrides the suggested 2S (triplet O2,
+    B2, S2); ``featured`` examples are also shown on the start screen."""
+    return {"id": eid, "label": label, "group": group, "name_en": name_en, "file": eid + ".xyz",
+            "formula": formula, "spin": spin, "featured": bool(featured)}
+
+
+# Sources: the 31 examples of 0.2.2 (hand-made, unchanged); the new
+# diatomics use experimental equilibrium bond lengths; BeH2, XeF2, BH3 and
+# B2H6 are hand-built; all others are PubChem 3D conformers (symmetrised) or
+# idealised structures, with the provenance in line 2 of each file.
+EXAMPLES = [
+    # diatomic
+    _ex("H2", "水素分子", "diatomic", "Hydrogen", featured=True),
+    _ex("N2", "窒素分子", "diatomic", "Nitrogen", featured=True),
+    _ex("O2", "酸素分子 (三重項: スピン 2)", "diatomic", "Oxygen", spin=2, featured=True),
+    _ex("F2", "フッ素分子", "diatomic", "Fluorine"),
+    _ex("HF", "フッ化水素", "diatomic", "Hydrogen fluoride", featured=True),
+    _ex("CO", "一酸化炭素", "diatomic", "Carbon monoxide", featured=True),
+    _ex("OH", "ヒドロキシラジカル (スピン 1)", "diatomic", "Hydroxyl radical"),
+    _ex("Li2", "二リチウム", "diatomic", "Dilithium"),
+    _ex("B2", "二ホウ素 (三重項: スピン 2)", "diatomic", "Diboron", spin=2),
+    _ex("Cl2", "塩素分子", "diatomic", "Chlorine"),
+    _ex("Br2", "臭素分子", "diatomic", "Bromine"),
+    _ex("I2", "ヨウ素分子", "diatomic", "Iodine"),
+    _ex("HCl", "塩化水素", "diatomic", "Hydrogen chloride"),
+    _ex("HBr", "臭化水素", "diatomic", "Hydrogen bromide"),
+    _ex("HI", "ヨウ化水素", "diatomic", "Hydrogen iodide"),
+    _ex("LiH", "水素化リチウム", "diatomic", "Lithium hydride"),
+    _ex("NO", "一酸化窒素 (スピン 1)", "diatomic", "Nitric oxide"),
+    _ex("S2", "二硫黄 (三重項: スピン 2)", "diatomic", "Disulfur", spin=2),
+    _ex("LiF", "フッ化リチウム", "diatomic", "Lithium fluoride", formula="LiF"),
+    _ex("NaCl", "塩化ナトリウム (気体の分子)", "diatomic", "Sodium chloride", formula="NaCl"),
+    # triatomic
+    _ex("CO2", "二酸化炭素", "triatomic", "Carbon dioxide", featured=True),
+    _ex("HCN", "シアン化水素", "triatomic", "Hydrogen cyanide"),
+    _ex("H2O", "水", "triatomic", "Water", featured=True),
+    _ex("H2S", "硫化水素", "triatomic", "Hydrogen sulfide"),
+    _ex("O3", "オゾン", "triatomic", "Ozone"),
+    _ex("SO2", "二酸化硫黄", "triatomic", "Sulfur dioxide", formula="SO2"),
+    _ex("NO2", "二酸化窒素 (スピン 1)", "triatomic", "Nitrogen dioxide"),
+    _ex("N2O", "一酸化二窒素 (亜酸化窒素)", "triatomic", "Nitrous oxide"),
+    _ex("CS2", "二硫化炭素", "triatomic", "Carbon disulfide"),
+    _ex("OCS", "硫化カルボニル", "triatomic", "Carbonyl sulfide", formula="OCS"),
+    _ex("H2Se", "セレン化水素", "triatomic", "Hydrogen selenide"),
+    _ex("OF2", "二フッ化酸素", "triatomic", "Oxygen difluoride", formula="OF2"),
+    _ex("BeH2", "水素化ベリリウム", "triatomic", "Beryllium hydride"),
+    _ex("XeF2", "二フッ化キセノン (基底は def2 系を選ぶ)", "triatomic", "Xenon difluoride", formula="XeF2"),
+    # hydride
+    _ex("NH3", "アンモニア", "hydride", "Ammonia", featured=True),
+    _ex("CH4", "メタン", "hydride", "Methane", featured=True),
+    _ex("PH3", "ホスフィン", "hydride", "Phosphine"),
+    _ex("AsH3", "アルシン", "hydride", "Arsine"),
+    _ex("SiH4", "シラン", "hydride", "Silane"),
+    _ex("GeH4", "ゲルマン", "hydride", "Germane"),
+    _ex("H2O2", "過酸化水素", "hydride", "Hydrogen peroxide"),
+    _ex("N2H4", "ヒドラジン", "hydride", "Hydrazine", formula="N2H4"),
+    _ex("BH3", "ボラン", "hydride", "Borane"),
+    _ex("B2H6", "ジボラン", "hydride", "Diborane"),
+    # halide
+    _ex("BF3", "三フッ化ホウ素", "halide", "Boron trifluoride"),
+    _ex("SF6", "六フッ化硫黄", "halide", "Sulfur hexafluoride"),
+    _ex("BCl3", "三塩化ホウ素", "halide", "Boron trichloride"),
+    _ex("NF3", "三フッ化窒素", "halide", "Nitrogen trifluoride", formula="NF3"),
+    _ex("PCl3", "三塩化リン", "halide", "Phosphorus trichloride", formula="PCl3"),
+    _ex("CF4", "四フッ化炭素", "halide", "Carbon tetrafluoride"),
+    _ex("CCl4", "四塩化炭素", "halide", "Carbon tetrachloride"),
+    _ex("SiCl4", "四塩化ケイ素", "halide", "Silicon tetrachloride", formula="SiCl4"),
+    _ex("TiCl4", "四塩化チタン", "halide", "Titanium tetrachloride", formula="TiCl4"),
+    _ex("SF4", "四フッ化硫黄", "halide", "Sulfur tetrafluoride", formula="SF4"),
+    _ex("ClF3", "三フッ化塩素", "halide", "Chlorine trifluoride"),
+    _ex("BrF5", "五フッ化臭素", "halide", "Bromine pentafluoride"),
+    _ex("PF5", "五フッ化リン", "halide", "Phosphorus pentafluoride", formula="PF5"),
+    _ex("PCl5", "五塩化リン", "halide", "Phosphorus pentachloride", formula="PCl5"),
+    _ex("XeF4", "四フッ化キセノン (基底は def2 系を選ぶ)", "halide", "Xenon tetrafluoride", formula="XeF4"),
+    _ex("MoF6", "六フッ化モリブデン", "halide", "Molybdenum hexafluoride", formula="MoF6"),
+    # oxide
+    _ex("SO3", "三酸化硫黄", "oxide", "Sulfur trioxide", formula="SO3"),
+    _ex("N2O4", "四酸化二窒素", "oxide", "Dinitrogen tetroxide"),
+    _ex("HNO3", "硝酸", "oxide", "Nitric acid"),
+    _ex("H2SO4", "硫酸", "oxide", "Sulfuric acid", formula="H2SO4"),
+    _ex("H3PO4", "リン酸", "oxide", "Phosphoric acid", formula="H3PO4"),
+    _ex("P4", "白リン", "oxide", "White phosphorus"),
+    _ex("S8", "八硫黄 (王冠形の環)", "oxide", "Octasulfur"),
+    # hydrocarbon
+    _ex("C2H2", "アセチレン", "hydrocarbon", "Acetylene"),
+    _ex("C2H4", "エチレン", "hydrocarbon", "Ethylene", featured=True),
+    _ex("C2H6", "エタン", "hydrocarbon", "Ethane"),
+    _ex("C3H8", "プロパン", "hydrocarbon", "Propane"),
+    _ex("butane", "ブタン", "hydrocarbon", "Butane"),
+    _ex("neopentane", "ネオペンタン", "hydrocarbon", "Neopentane"),
+    _ex("cyclopropane", "シクロプロパン", "hydrocarbon", "Cyclopropane"),
+    _ex("cyclohexane", "シクロヘキサン (いす形)", "hydrocarbon", "Cyclohexane"),
+    _ex("propene", "プロペン (プロピレン)", "hydrocarbon", "Propene"),
+    _ex("butadiene", "1,3-ブタジエン", "hydrocarbon", "1,3-Butadiene"),
+    _ex("hexatriene", "1,3,5-ヘキサトリエン", "hydrocarbon", "1,3,5-Hexatriene"),
+    _ex("cyclobutadiene", "シクロブタジエン", "hydrocarbon", "Cyclobutadiene"),
+    _ex("cyclopentadiene", "シクロペンタジエン", "hydrocarbon", "Cyclopentadiene"),
+    _ex("cyclooctatetraene", "シクロオクタテトラエン", "hydrocarbon", "Cyclooctatetraene"),
+    _ex("propyne", "プロピン", "hydrocarbon", "Propyne"),
+    _ex("cubane", "キュバン", "hydrocarbon", "Cubane"),
+    _ex("adamantane", "アダマンタン", "hydrocarbon", "Adamantane"),
+    # aromatic
+    _ex("C6H6", "ベンゼン", "aromatic", "Benzene", featured=True),
+    _ex("toluene", "トルエン", "aromatic", "Toluene"),
+    _ex("naphthalene", "ナフタレン", "aromatic", "Naphthalene"),
+    _ex("anthracene", "アントラセン", "aromatic", "Anthracene"),
+    _ex("azulene", "アズレン", "aromatic", "Azulene"),
+    _ex("pyridine", "ピリジン", "aromatic", "Pyridine"),
+    _ex("pyrrole", "ピロール", "aromatic", "Pyrrole"),
+    _ex("furan", "フラン", "aromatic", "Furan"),
+    _ex("thiophene", "チオフェン", "aromatic", "Thiophene"),
+    _ex("imidazole", "イミダゾール", "aromatic", "Imidazole"),
+    _ex("phenol", "フェノール", "aromatic", "Phenol"),
+    _ex("aniline", "アニリン", "aromatic", "Aniline"),
+    _ex("nitrobenzene", "ニトロベンゼン", "aromatic", "Nitrobenzene"),
+    _ex("benzoquinone", "p-ベンゾキノン", "aromatic", "1,4-Benzoquinone"),
+    # functional
+    _ex("H2CO", "ホルムアルデヒド", "functional", "Formaldehyde", featured=True),
+    _ex("methanol", "メタノール", "functional", "Methanol"),
+    _ex("ethanol", "エタノール", "functional", "Ethanol"),
+    _ex("dimethyl_ether", "ジメチルエーテル", "functional", "Dimethyl ether"),
+    _ex("ethylene_oxide", "エチレンオキシド", "functional", "Ethylene oxide"),
+    _ex("acetaldehyde", "アセトアルデヒド", "functional", "Acetaldehyde"),
+    _ex("acetone", "アセトン", "functional", "Acetone"),
+    _ex("acrolein", "アクロレイン", "functional", "Acrolein"),
+    _ex("formic_acid", "ギ酸", "functional", "Formic acid"),
+    _ex("acetic_acid", "酢酸", "functional", "Acetic acid"),
+    _ex("methylamine", "メチルアミン", "functional", "Methylamine"),
+    _ex("formamide", "ホルムアミド", "functional", "Formamide"),
+    _ex("urea", "尿素", "functional", "Urea"),
+    _ex("acetonitrile", "アセトニトリル", "functional", "Acetonitrile"),
+    _ex("nitromethane", "ニトロメタン", "functional", "Nitromethane"),
+    _ex("CH3F", "フルオロメタン", "functional", "Fluoromethane"),
+    _ex("CH3Cl", "クロロメタン", "functional", "Chloromethane"),
+    _ex("CHCl3", "クロロホルム", "functional", "Chloroform"),
+    _ex("DMSO", "ジメチルスルホキシド (DMSO)", "functional", "Dimethyl sulfoxide"),
+    # bio
+    _ex("glycine", "グリシン", "bio", "Glycine"),
+    _ex("alanine", "L-アラニン", "bio", "L-Alanine"),
+    _ex("adenine", "アデニン", "bio", "Adenine"),
+    _ex("thymine", "チミン", "bio", "Thymine"),
+    _ex("guanine", "グアニン", "bio", "Guanine"),
+    _ex("cytosine", "シトシン", "bio", "Cytosine"),
+    _ex("glucose", "β-D-グルコース", "bio", "beta-D-Glucopyranose"),
+    _ex("caffeine", "カフェイン", "bio", "Caffeine"),
+    # atom
+    _ex("H", "水素原子 (スピン 1)", "atom", "Hydrogen atom"),
+    _ex("He", "ヘリウム原子", "atom", "Helium atom"),
+    _ex("Li", "リチウム原子 (スピン 1)", "atom", "Lithium atom"),
+    _ex("Be", "ベリリウム原子", "atom", "Beryllium atom"),
+    _ex("C", "炭素原子 (スピン 2)", "atom", "Carbon atom"),
+    _ex("N", "窒素原子 (スピン 3)", "atom", "Nitrogen atom"),
+    _ex("O", "酸素原子 (スピン 2)", "atom", "Oxygen atom"),
+    _ex("F", "フッ素原子 (スピン 1)", "atom", "Fluorine atom"),
+    _ex("Ne", "ネオン原子", "atom", "Neon atom"),
+    _ex("Na", "ナトリウム原子 (スピン 1)", "atom", "Sodium atom"),
+    _ex("Cl", "塩素原子 (スピン 1)", "atom", "Chlorine atom"),
+    _ex("Ti", "チタン原子 (スピン 2)", "atom", "Titanium atom"),
+]
+_EXAMPLE_BY_ID = {e["id"]: e for e in EXAMPLES}
 
 EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "examples")
 
 
+def example_info(example_id: str):
+    """The table entry of an example (dict) or None."""
+    return _EXAMPLE_BY_ID.get(example_id)
+
+
 def example_path(example_id: str):
-    for eid, _, fname in EXAMPLES:
-        if eid == example_id:
-            return os.path.join(EXAMPLES_DIR, fname)
-    return None
+    e = _EXAMPLE_BY_ID.get(example_id)
+    return os.path.join(EXAMPLES_DIR, e["file"]) if e else None
+
+
+def example_formula(example_id: str, symbols) -> str:
+    """Displayed formula of an example: the explicit one, else display_formula."""
+    e = _EXAMPLE_BY_ID.get(example_id)
+    return (e and e["formula"]) or xyzio.display_formula(symbols)
+
+
+def example_spin(example_id: str, symbols) -> int:
+    """Suggested 2S of an example: the explicit one, else suggested_spin."""
+    e = _EXAMPLE_BY_ID.get(example_id)
+    if e and e["spin"] is not None:
+        return int(e["spin"])
+    return xyzio.suggested_spin(symbols, 0)
 
 
 def example_list():
     out = []
-    for eid, label, fname in EXAMPLES:
-        path = os.path.join(EXAMPLES_DIR, fname)
+    for e in EXAMPLES:
+        path = os.path.join(EXAMPLES_DIR, e["file"])
         if not os.path.exists(path):
             continue
         symbols, _, _ = xyzio.read_file(path)
-        f = xyzio.display_formula(symbols)
-        out.append({"id": eid, "label": label, "formula": f, "formula_html": xyzio.formula_html(f),
+        f = example_formula(e["id"], symbols)
+        out.append({"id": e["id"], "label": e["label"], "group": e["group"], "name_en": e["name_en"],
+                    "featured": e["featured"], "formula": f, "formula_html": xyzio.formula_html(f),
                     "natoms": len(symbols)})
     return out
+
+
+def example_groups():
+    return [{"id": i, "label": l} for i, l in EXAMPLE_GROUPS]
 
 
 _XC_OK: dict = {}
