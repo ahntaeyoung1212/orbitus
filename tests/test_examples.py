@@ -156,7 +156,7 @@ def test_meta_and_example_load(server):
     st, s = server.post("/api/structure", {"text": "2\nx\nS 0 0 0\nS 0 0 1.889\n", "filename": "s2.xyz"})
     assert st == 200 and s["example"] is None and s["suggested_spin"] == 0   # a file: parity only
     st, t = server.get("/api/examples/caffeine", text=True)
-    assert st == 200 and t.startswith("24\n")
+    assert st == 200 and t.split()[0] == "24"   # a Windows checkout has CRLF line ends
 
 
 # Point group of every sample at the default tolerance (0.1 A): MOD's point group for the
